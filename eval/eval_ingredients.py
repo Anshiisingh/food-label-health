@@ -1,11 +1,14 @@
 """Measure the ingredient warnings on photos that were not used to write them.
 
-    python eval/build_ingredient_photos.py
+    python eval/build_ingredient_photos.py --products ingredients.tsv
+    python eval/build_ingredient_photos.py --products ingredients.tsv --count 60 --skip 240
     python eval/eval_ingredients.py
 
-The answer key, `checked_ingredients.jsonl`, was transcribed from the photos after the code was
-frozen and before its output on them was seen. `unsure` lists what could not be read by eye, which
-is left out of the score.
+The answer key, `checked_ingredients.jsonl`, has two sets. The "first" set was used once as a fair
+test (see results/ingredients-first-look.json) and then to fix what it had shown to be wrong. The
+"second" set was transcribed after those fixes were frozen and before the output on it was seen, so
+only its score is fair. `unsure` lists what could not be read by eye, which is left out.
+Soaps and lists without any English are left out of both sets.
 """
 
 from __future__ import annotations
@@ -66,7 +69,10 @@ def main() -> None:
     rows = [json.loads(line) for line in (HERE / "checked_ingredients.jsonl").read_text().splitlines()]
     with ProcessPoolExecutor() as pool:
         texts = list(pool.map(read, [row["code"] for row in rows]))
-    result = score(rows, texts)
+    result = {}
+    for name in ("first", "second"):
+        chosen = [i for i, row in enumerate(rows) if row["set"] == name]
+        result[name] = score([rows[i] for i in chosen], [texts[i] for i in chosen])
     print(json.dumps(result, indent=2))
     (HERE / "results" / "ingredients.json").write_text(json.dumps(result, indent=2) + "\n")
 
