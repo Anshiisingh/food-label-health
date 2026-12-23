@@ -295,11 +295,12 @@ def advise(
     verdict, headline = _verdict(serious, moderate, bool(missing))
     order = {"bad": 0, "caution": 1, "good": 2, "info": 3}
     reasons.sort(key=lambda r: order[r.tone])
-    max_portion = round(min(largest) / 5) * 5 if largest else None
+    # Portions of 500 g and more are not worth warning about, and near-zero amounts would allow any portion.
+    portion_cap = min(largest, default=500.0)
+    max_portion = max(5.0, 5.0 * round(portion_cap / 5)) if portion_cap < 497.5 else None
     return Advice(
         verdict, headline, reasons, levels, shares, portion_g,
-        float(max(max_portion, 5)) if max_portion is not None and max_portion < 500 else None,
-        budget, round(score, 4),
+        max_portion, budget, round(score, 4),
     )  # fmt: skip
 
 

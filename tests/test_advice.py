@@ -72,6 +72,10 @@ def test_wording_names_the_right_nutrient() -> None:
     assert "added sodium" not in texts and "added saturated" not in texts
 
 
+def test_a_vanishingly_small_amount_sets_no_portion_limit() -> None:
+    assert advise({"sodium_mg": 5e-324}, ANYONE, 100).max_portion_g is None
+
+
 def test_traffic_light_edges() -> None:
     assert [traffic_light("sugars_g", v, False) for v in (5.0, 5.1, 22.5, 22.6)] == ["low", "medium", "medium", "high"]
     assert traffic_light("sugars_g", 11.3, True) == "high"
