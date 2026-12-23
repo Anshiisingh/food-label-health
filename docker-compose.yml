@@ -1,0 +1,23 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: foodlabel
+      MYSQL_USER: foodlabel
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?copy .env.example to .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?copy .env.example to .env}
+    volumes: ["db:/var/lib/mysql"]
+    healthcheck:
+      # Over TCP: the temporary server that runs first-time setup only listens on a socket.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ufoodlabel -p$$MYSQL_PASSWORD"]
+      interval: 5s
+      retries: 30
+  app:
+    build: .
+    environment:
+      FOODLABEL_DATABASE_URL: mysql+pymysql://foodlabel:${MYSQL_PASSWORD}@db:3306/foodlabel?charset=utf8mb4
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  db:

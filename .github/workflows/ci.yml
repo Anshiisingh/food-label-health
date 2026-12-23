@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: foodlabel_test
+          MYSQL_USER: foodlabel
+          MYSQL_PASSWORD: foodlabel
+          MYSQL_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ufoodlabel -pfoodlabel"
+          --health-interval 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: mypy
+      - name: Tests on SQLite
+        run: pytest
+      - name: API tests on MySQL
+        run: pytest tests/test_api.py
+        env:
+          FOODLABEL_TEST_DATABASE_URL: mysql+pymysql://foodlabel:foodlabel@127.0.0.1:3306/foodlabel_test?charset=utf8mb4
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && docker compose up --build --detach
+      - name: Read the sample label in the running container
+        run: |
+          curl --fail --silent --retry 40 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/api/health
+          curl --fail --silent -F photo=@src/foodlabel/static/sample.jpg http://127.0.0.1:8000/api/labels | tee /dev/stderr | grep -q '"energy_kcal":479'
+      - if: failure()
+        run: docker compose logs

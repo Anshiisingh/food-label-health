@@ -1,0 +1,138 @@
+import io
+from pathlib import Path
+
+import pytest
+from conftest import PANEL, FakeOcr
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import Session
+
+from foodlabel import api
+from foodlabel.config import Settings
+from foodlabel.db import Product, Scan, load_catalogue
+
+ME = {"age": 30, "sex": "female", "height_cm": 165, "weight_kg": 65, "conditions": ["diabetes"]}
+
+
+def photo(size: tuple[int, int] = (800, 800), kind: str = "JPEG") -> dict[str, tuple[str, bytes]]:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, "white").save(buffer, kind)
+    return {"photo": ("label", buffer.getvalue())}
+
+
+def ask(client: TestClient, **changes):
+    return client.post("/api/advice", json={"values": PANEL, "portion_g": 30, "profile": ME} | changes)
+
+
+def test_read_a_label(client: TestClient) -> None:
+    body = client.post("/api/labels", files=photo()).json()
+    assert body["values"] == PANEL
+    assert body["review"] == []
+    assert body["ultra_processed"] > 0.5
+
+
+@pytest.mark.parametrize("data", [b"", b"not an image", photo()["photo"][1][:300]])
+def test_unreadable_upload(client: TestClient, data: bytes) -> None:
+    response = client.post("/api/labels", files={"photo": ("x.jpg", data)})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "The file is not a readable image."
+
+
+def test_photo_without_a_table(client: TestClient, ocr: FakeOcr) -> None:
+    ocr.lines = []
+    response = client.post("/api/labels", files=photo())
+    assert response.status_code == 422
+    assert "No nutrition table found" in response.json()["detail"]
+
+
+def test_upload_limits(client: TestClient) -> None:
+    assert client.post("/api/labels", files={"photo": ("x", bytes(12 * 1024 * 1024 + 1))}).status_code == 413
+    assert client.post("/api/labels", files=photo((8000, 7000), "PNG")).status_code == 422
+
+
+def test_advice_with_alternatives(client: TestClient) -> None:
+    assert "Biscuits and cakes" in client.get("/api/categories").json()
+    body = ask(client, category="Biscuits and cakes", portion_g=60).json()
+    assert body["verdict"] == "limit"
+    assert body["reasons"][0]["source_url"].startswith("https://")
+    assert body["warnings"] == []
+    brands = [a["brand"] for a in body["alternatives"]]
+    assert brands and len(set(brands)) == len(brands)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"values": {}},
+        {"values": {"fat_g": 101}},
+        {"values": {"fat_g": -1}},
+        {"values": {"vitamin_c": 1}},
+        {"portion_g": 0},
+        {"profile": None},
+        {"profile": ME | {"age": 12}},
+        {"profile": ME | {"conditions": ["pregnancy"]}},
+        {"profile_id": "both"},
+    ],
+)
+def test_bad_advice_requests(client: TestClient, changes: dict) -> None:
+    assert ask(client, **changes).status_code == 422
+
+
+def test_profile_history_and_delete(client: TestClient, database_url: str) -> None:
+    created = client.post("/api/profiles", json=ME).json()
+    url = f"/api/profiles/{created['id']}"
+    assert client.get(url).json() == created
+    assert client.get(f"{url}/scans").json() == []
+
+    salt_only = {"sodium_mg": 480}
+    before = ask(client, values=salt_only, portion_g=100, profile=None, profile_id=created["id"], name="Papad ₹10")
+    client.put(url, json=ME | {"conditions": ["hypertension"]})
+    after = ask(client, values=salt_only, portion_g=100, profile=None, profile_id=created["id"], name="Papad ₹10")
+    assert (before.json()["verdict"], after.json()["verdict"]) == ("sometimes", "limit")
+
+    scans = client.get(f"{url}/scans").json()
+    assert [s["verdict"] for s in scans] == ["limit", "sometimes"]  # newest first
+    assert scans[0]["name"] == "Papad ₹10"
+    assert scans[0]["values"] == salt_only
+
+    assert client.delete(url).status_code == 204
+    assert client.get(url).status_code == 404
+    assert ask(client, profile=None, profile_id=created["id"]).status_code == 404
+    engine = create_engine(database_url)
+    with Session(engine) as session:
+        assert session.scalar(select(func.count()).select_from(Scan)) == 0
+    engine.dispose()
+
+
+def test_advice_without_a_saved_profile_stores_nothing(client: TestClient, database_url: str) -> None:
+    ask(client)
+    engine = create_engine(database_url)
+    with Session(engine) as session:
+        assert session.scalar(select(func.count()).select_from(Scan)) == 0
+    engine.dispose()
+
+
+def test_catalogue_loads_once(client: TestClient, database_url: str) -> None:
+    engine = create_engine(database_url)
+    count = load_catalogue(engine)
+    with Session(engine) as session:
+        assert session.scalar(select(func.count()).select_from(Product)) == count > 2000
+    engine.dispose()
+
+
+def test_page_is_served(client: TestClient) -> None:
+    assert "Is this food a good fit for you?" in client.get("/").text
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/api/health").json() == {"status": "ok"}
+
+
+def test_real_ocr_on_a_real_photo(database_url: str) -> None:
+    """The sample photo, through the real OCR models and the HTTP API."""
+    sample = Path(api.__file__).parent / "static/sample.jpg"
+    with TestClient(api.create_app(Settings(database_url=database_url))) as client:
+        body = client.post("/api/labels", files={"photo": sample.read_bytes()}).json()
+    assert body["values"] == {
+        "energy_kcal": 479, "fat_g": 24.8, "saturated_fat_g": 15.9, "trans_fat_g": 0.9, "carbohydrate_g": 59.3,
+        "sugars_g": 29.1, "added_sugars_g": 27.5, "protein_g": 5.4, "sodium_mg": 250,
+    }  # fmt: skip

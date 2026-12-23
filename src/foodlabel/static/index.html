@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food label health</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23181a16'/><path d='M4 5h8M4 8h8M4 11h5' stroke='white' stroke-width='1.6'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Is this food a good fit for you?</h1>
+  <p>Take a photo of the nutrition table on the pack. You get advice based on your own daily limits, with the source of every number.</p>
+</header>
+
+<main>
+  <section aria-labelledby="label-title" class="label-side">
+    <h2 id="label-title" class="visually-hidden">Nutrition label</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="photo" accept="image/*">
+      <img id="preview" alt="Your label photo" hidden>
+      <span id="drop-text"><strong>Choose or drop a label photo</strong><span>Fill the frame with the nutrition table</span></span>
+    </label>
+    <p class="hint"><button type="button" class="link" id="sample">Try a sample label</button> or type the numbers in yourself.</p>
+    <p id="status" role="status"></p>
+
+    <form id="panel" class="facts" autocomplete="off">
+      <div class="facts-title">Nutrition per 100 <select id="unit" aria-label="Food or drink"><option value="g">g</option><option value="ml">ml</option></select></div>
+      <div id="rows"></div>
+      <ul id="warnings"></ul>
+    </form>
+  </section>
+
+  <section aria-labelledby="you-title" class="you-side">
+    <h2 id="you-title">About you</h2>
+    <form id="profile">
+      <div class="grid">
+        <label>Age<input name="age" type="number" min="18" max="100" value="30" required></label>
+        <label>Sex<select name="sex"><option value="female">Female</option><option value="male">Male</option><option value="unspecified" selected>Prefer not to say</option></select></label>
+        <label>Height (cm)<input name="height_cm" type="number" min="120" max="230" value="165" required></label>
+        <label>Weight (kg)<input name="weight_kg" type="number" min="30" max="300" step="0.1" value="65" required></label>
+        <label>Activity<select name="activity"><option value="low">Mostly sitting</option><option value="light" selected>Lightly active</option><option value="moderate">Exercise 3–5 days a week</option><option value="high">Hard exercise most days</option></select></label>
+        <label>Goal<select name="goal"><option value="maintain">Stay healthy</option><option value="lose_weight">Lose weight</option><option value="gain_muscle">Build muscle</option></select></label>
+      </div>
+      <fieldset>
+        <legend>Health conditions</legend>
+        <label><input type="checkbox" name="conditions" value="diabetes"> Diabetes</label>
+        <label><input type="checkbox" name="conditions" value="hypertension"> High blood pressure</label>
+        <label><input type="checkbox" name="conditions" value="high_cholesterol"> High cholesterol</label>
+        <label><input type="checkbox" name="conditions" value="kidney_disease"> Kidney disease</label>
+      </fieldset>
+      <div class="grid food">
+        <label>How much you will eat (<span class="unit">g</span>)<input id="portion" type="number" min="1" max="2000" step="any" value="30" required></label>
+        <label>Kind of food<select id="category"><option value="">Not listed</option></select></label>
+      </div>
+      <label class="save"><input type="checkbox" id="save"> Save my profile and keep a history of what I check</label>
+      <label id="name-field" hidden>Name of this food<input id="food-name" maxlength="120" placeholder="For your history"></label>
+      <button type="submit" class="primary" id="go">Check this food</button>
+      <p id="error" role="alert"></p>
+    </form>
+    <div id="result" aria-live="polite" tabindex="-1"></div>
+    <section id="history" class="better" hidden>
+      <h3>Your history</h3>
+      <ul id="scans"></ul>
+      <button type="button" class="link" id="forget">Delete my profile and history</button>
+    </section>
+  </section>
+</main>
+
+<footer>
+  <p>General guidance for adults, not medical advice. It does not cover pregnancy, allergies or medicines. If you have a health condition, follow your doctor or dietitian. Photos are read in memory and never stored. Your profile is stored only if you choose to save it.</p>
+  <p>Product data from <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL). <a href="/docs">API documentation</a></p>
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

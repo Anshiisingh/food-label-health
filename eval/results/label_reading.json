@@ -1,0 +1,280 @@
+{
+  "final": {
+    "Tesseract, one pass": {
+      "labels": 36,
+      "values": 289,
+      "correct": 0.1246,
+      "wrong": 0.1592,
+      "missing": 0.7163,
+      "wrong_values_flagged_for_review": 0.0,
+      "labels_fully_correct": 0.0,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.086,
+        "fat_g": 0.139,
+        "saturated_fat_g": 0.16,
+        "trans_fat_g": 0.133,
+        "carbohydrate_g": 0.111,
+        "sugars_g": 0.161,
+        "added_sugars_g": 0.083,
+        "fibre_g": 0.15,
+        "protein_g": 0.111,
+        "sodium_mg": 0.129
+      }
+    },
+    "Tesseract, full pipeline": {
+      "labels": 36,
+      "values": 289,
+      "correct": 0.1592,
+      "wrong": 0.1661,
+      "missing": 0.6747,
+      "wrong_values_flagged_for_review": 0.8958,
+      "labels_fully_correct": 0.0278,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.143,
+        "fat_g": 0.139,
+        "saturated_fat_g": 0.2,
+        "trans_fat_g": 0.2,
+        "carbohydrate_g": 0.167,
+        "sugars_g": 0.161,
+        "added_sugars_g": 0.167,
+        "fibre_g": 0.2,
+        "protein_g": 0.139,
+        "sodium_mg": 0.129
+      }
+    },
+    "PP-OCR, one pass": {
+      "labels": 36,
+      "values": 289,
+      "correct": 0.7543,
+      "wrong": 0.1592,
+      "missing": 0.0865,
+      "wrong_values_flagged_for_review": 0.0,
+      "labels_fully_correct": 0.5833,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.771,
+        "fat_g": 0.806,
+        "saturated_fat_g": 0.76,
+        "trans_fat_g": 0.933,
+        "carbohydrate_g": 0.778,
+        "sugars_g": 0.71,
+        "added_sugars_g": 0.708,
+        "fibre_g": 0.7,
+        "protein_g": 0.694,
+        "sodium_mg": 0.742
+      }
+    },
+    "PP-OCR + consistency search": {
+      "labels": 36,
+      "values": 289,
+      "correct": 0.7889,
+      "wrong": 0.1349,
+      "missing": 0.0761,
+      "wrong_values_flagged_for_review": 0.3333,
+      "labels_fully_correct": 0.6389,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.829,
+        "fat_g": 0.833,
+        "saturated_fat_g": 0.8,
+        "trans_fat_g": 0.933,
+        "carbohydrate_g": 0.806,
+        "sugars_g": 0.71,
+        "added_sugars_g": 0.792,
+        "fibre_g": 0.7,
+        "protein_g": 0.75,
+        "sodium_mg": 0.774
+      }
+    },
+    "PP-OCR + zoom": {
+      "labels": 36,
+      "values": 289,
+      "correct": 0.8062,
+      "wrong": 0.1315,
+      "missing": 0.0623,
+      "wrong_values_flagged_for_review": 0.2105,
+      "labels_fully_correct": 0.6667,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.829,
+        "fat_g": 0.861,
+        "saturated_fat_g": 0.8,
+        "trans_fat_g": 0.933,
+        "carbohydrate_g": 0.806,
+        "sugars_g": 0.774,
+        "added_sugars_g": 0.833,
+        "fibre_g": 0.7,
+        "protein_g": 0.778,
+        "sodium_mg": 0.774
+      }
+    },
+    "PP-OCR, full pipeline": {
+      "labels": 36,
+      "values": 289,
+      "correct": 0.8235,
+      "wrong": 0.1246,
+      "missing": 0.0519,
+      "wrong_values_flagged_for_review": 0.3056,
+      "labels_fully_correct": 0.6944,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.829,
+        "fat_g": 0.861,
+        "saturated_fat_g": 0.84,
+        "trans_fat_g": 0.933,
+        "carbohydrate_g": 0.806,
+        "sugars_g": 0.774,
+        "added_sugars_g": 0.875,
+        "fibre_g": 0.75,
+        "protein_g": 0.806,
+        "sodium_mg": 0.806
+      }
+    }
+  },
+  "tuning": {
+    "Tesseract, one pass": {
+      "labels": 60,
+      "values": 517,
+      "correct": 0.1296,
+      "wrong": 0.1509,
+      "missing": 0.7195,
+      "wrong_values_flagged_for_review": 0.0,
+      "labels_fully_correct": 0.0167,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.133,
+        "fat_g": 0.083,
+        "saturated_fat_g": 0.157,
+        "trans_fat_g": 0.163,
+        "carbohydrate_g": 0.15,
+        "sugars_g": 0.125,
+        "added_sugars_g": 0.114,
+        "fibre_g": 0.172,
+        "protein_g": 0.117,
+        "sodium_mg": 0.111
+      }
+    },
+    "Tesseract, full pipeline": {
+      "labels": 60,
+      "values": 517,
+      "correct": 0.1509,
+      "wrong": 0.1896,
+      "missing": 0.6596,
+      "wrong_values_flagged_for_review": 0.8265,
+      "labels_fully_correct": 0.0,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.183,
+        "fat_g": 0.117,
+        "saturated_fat_g": 0.118,
+        "trans_fat_g": 0.233,
+        "carbohydrate_g": 0.15,
+        "sugars_g": 0.143,
+        "added_sugars_g": 0.182,
+        "fibre_g": 0.172,
+        "protein_g": 0.117,
+        "sodium_mg": 0.13
+      }
+    },
+    "PP-OCR, one pass": {
+      "labels": 60,
+      "values": 517,
+      "correct": 0.8279,
+      "wrong": 0.1044,
+      "missing": 0.0677,
+      "wrong_values_flagged_for_review": 0.0,
+      "labels_fully_correct": 0.5167,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.883,
+        "fat_g": 0.867,
+        "saturated_fat_g": 0.804,
+        "trans_fat_g": 0.86,
+        "carbohydrate_g": 0.867,
+        "sugars_g": 0.821,
+        "added_sugars_g": 0.841,
+        "fibre_g": 0.759,
+        "protein_g": 0.783,
+        "sodium_mg": 0.759
+      }
+    },
+    "PP-OCR + consistency search": {
+      "labels": 60,
+      "values": 517,
+      "correct": 0.8414,
+      "wrong": 0.0986,
+      "missing": 0.06,
+      "wrong_values_flagged_for_review": 0.2745,
+      "labels_fully_correct": 0.55,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.9,
+        "fat_g": 0.867,
+        "saturated_fat_g": 0.824,
+        "trans_fat_g": 0.93,
+        "carbohydrate_g": 0.85,
+        "sugars_g": 0.839,
+        "added_sugars_g": 0.841,
+        "fibre_g": 0.759,
+        "protein_g": 0.8,
+        "sodium_mg": 0.778
+      }
+    },
+    "PP-OCR + zoom": {
+      "labels": 60,
+      "values": 517,
+      "correct": 0.8685,
+      "wrong": 0.0948,
+      "missing": 0.0368,
+      "wrong_values_flagged_for_review": 0.3469,
+      "labels_fully_correct": 0.6167,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.933,
+        "fat_g": 0.917,
+        "saturated_fat_g": 0.843,
+        "trans_fat_g": 0.884,
+        "carbohydrate_g": 0.883,
+        "sugars_g": 0.821,
+        "added_sugars_g": 0.909,
+        "fibre_g": 0.793,
+        "protein_g": 0.817,
+        "sodium_mg": 0.852
+      }
+    },
+    "PP-OCR, full pipeline": {
+      "labels": 60,
+      "values": 517,
+      "correct": 0.8685,
+      "wrong": 0.0948,
+      "missing": 0.0368,
+      "wrong_values_flagged_for_review": 0.2245,
+      "labels_fully_correct": 0.6167,
+      "correct_by_nutrient": {
+        "energy_kcal": 0.933,
+        "fat_g": 0.917,
+        "saturated_fat_g": 0.843,
+        "trans_fat_g": 0.953,
+        "carbohydrate_g": 0.85,
+        "sugars_g": 0.821,
+        "added_sugars_g": 0.909,
+        "fibre_g": 0.759,
+        "protein_g": 0.833,
+        "sodium_mg": 0.833
+      }
+    }
+  },
+  "crowd_reference": {
+    "labels": 200,
+    "values": 1692,
+    "correct": 0.6933,
+    "wrong": 0.2074,
+    "missing": 0.0993,
+    "wrong_values_flagged_for_review": 0.1567,
+    "labels_fully_correct": 0.27,
+    "correct_by_nutrient": {
+      "energy_kcal": 0.76,
+      "fat_g": 0.745,
+      "saturated_fat_g": 0.637,
+      "trans_fat_g": 0.851,
+      "carbohydrate_g": 0.745,
+      "sugars_g": 0.71,
+      "added_sugars_g": 0.622,
+      "fibre_g": 0.465,
+      "protein_g": 0.725,
+      "sodium_mg": 0.63
+    }
+  },
+  "crowd_values_that_match_the_photo": 0.8575
+}

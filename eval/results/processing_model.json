@@ -1,0 +1,91 @@
+{
+  "train_rows": 200000,
+  "majority_class": {
+    "n": 127508,
+    "share_ultra_processed": 0.6796,
+    "accuracy": 0.6796,
+    "f1": 0.8092,
+    "roc_auc": 0.5,
+    "average_precision": 0.6796,
+    "brier": 0.2179
+  },
+  "logistic_regression": {
+    "n": 127508,
+    "share_ultra_processed": 0.6796,
+    "accuracy": 0.7225,
+    "f1": 0.8176,
+    "roc_auc": 0.7314,
+    "average_precision": 0.8341,
+    "brier": 0.1862
+  },
+  "boosted_trees": {
+    "n": 127508,
+    "share_ultra_processed": 0.6796,
+    "accuracy": 0.8138,
+    "f1": 0.8694,
+    "roc_auc": 0.8673,
+    "average_precision": 0.9251,
+    "brier": 0.1313
+  },
+  "boosted_trees_india": {
+    "n": 1068,
+    "share_ultra_processed": 0.574,
+    "accuracy": 0.7313,
+    "f1": 0.7934,
+    "roc_auc": 0.815,
+    "average_precision": 0.8479,
+    "brier": 0.1788
+  },
+  "calibration": [
+    {
+      "predicted": 0.05,
+      "actual": 0.052,
+      "n": 8557
+    },
+    {
+      "predicted": 0.149,
+      "actual": 0.134,
+      "n": 6220
+    },
+    {
+      "predicted": 0.25,
+      "actual": 0.261,
+      "n": 5559
+    },
+    {
+      "predicted": 0.351,
+      "actual": 0.359,
+      "n": 5661
+    },
+    {
+      "predicted": 0.45,
+      "actual": 0.449,
+      "n": 6338
+    },
+    {
+      "predicted": 0.552,
+      "actual": 0.54,
+      "n": 7276
+    },
+    {
+      "predicted": 0.653,
+      "actual": 0.639,
+      "n": 9603
+    },
+    {
+      "predicted": 0.755,
+      "actual": 0.75,
+      "n": 15234
+    },
+    {
+      "predicted": 0.855,
+      "actual": 0.855,
+      "n": 27141
+    },
+    {
+      "predicted": 0.948,
+      "actual": 0.956,
+      "n": 35919
+    }
+  ]
+}
