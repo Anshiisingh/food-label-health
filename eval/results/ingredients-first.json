@@ -1,0 +1,40 @@
+{
+  "photos": 59,
+  "contains": 55,
+  "contains_warned": 49,
+  "contains_right_level": 49,
+  "may_contain": 35,
+  "may_contain_warned": 28,
+  "may_contain_right_level": 23,
+  "packs_with_allergens": 41,
+  "packs_fully_warned": 31,
+  "additives": 127,
+  "additives_found": 77,
+  "additives_extra": 0,
+  "sugars": 41,
+  "sugars_found": 31,
+  "sugars_extra": 4,
+  "false_alarms": 4,
+  "possible_only": 2,
+  "missed": [
+    "8904004404630 may_contain soy",
+    "8904063254696 contains tree_nuts",
+    "8904063254696 may_contain gluten",
+    "8904063254696 may_contain milk",
+    "8904063254696 may_contain soy",
+    "8906131681328 may_contain tree_nuts",
+    "8908019726374 contains gluten",
+    "8901725016838 may_contain soy",
+    "8909428301008 contains soy",
+    "8908024977167 contains gluten",
+    "8906198980426 contains milk",
+    "8906020581982 may_contain gluten",
+    "8907003500129 contains sesame"
+  ],
+  "false_alarm_list": [
+    "8906153091105 milk",
+    "8904089994675 tree_nuts",
+    "8906156483402 milk",
+    "8908025188043 peanut"
+  ]
+}

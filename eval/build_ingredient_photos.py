@@ -60,6 +60,7 @@ def main() -> None:
     parser.add_argument("--products", required=True)
     parser.add_argument("--out", default="data/ingredients")
     parser.add_argument("--count", type=int, default=120)
+    parser.add_argument("--skip", type=int, default=0, help="products to pass over; 240 gives the second test's photos")
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -67,13 +68,13 @@ def main() -> None:
         rows = csv.reader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
         codes = sorted({row[0] for row in rows if re.fullmatch(r"890\d{10}", row[0])})
     random.Random(SEED).shuffle(codes)
-    tried = codes[: 2 * args.count]
+    tried = codes[args.skip : args.skip + 2 * args.count]
     with ThreadPoolExecutor(24) as pool:
         kept = [r for r in pool.map(lambda code: save(code, out), tried) if r]
     for record in kept[args.count :]:
         (out / f"{record['code']}.jpg").unlink()
     print(len(tried), "tried,", len(kept[: args.count]), "kept")
-    (out / "sample.json").write_text(json.dumps(kept[: args.count]))
+    (out / f"sample-{args.skip}.json").write_text(json.dumps(kept[: args.count]))
 
 
 if __name__ == "__main__":

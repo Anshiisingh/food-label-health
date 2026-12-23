@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import cv2
@@ -14,6 +15,7 @@ from .parse import Reading, parse, turn
 from .reconcile import Panel, check, energy_mismatch, explain, reconcile
 
 FIRST_PASS_SIDE = 2000
+MAX_ENLARGEMENT = 1.6
 GOOD_TEXT_HEIGHT = 34.0  # pixels; the recognition model works on 48-pixel-high strips
 # (layout, row slope, handicap): unusual readings of the page must earn their place.
 LAYOUTS = (
@@ -32,7 +34,6 @@ class LabelResult:
     turns: int
     layout: str
     zoomed: bool = False
-    text: str = ""  # everything on the photo in reading order, for finding the ingredients
 
 
 def quality(panel: Panel) -> float:
@@ -70,28 +71,7 @@ def interpret(lines: list[Line], constraints: bool = True) -> LabelResult:
 def read_label(image: np.ndarray, engine: Engine, *, zoom: bool = True, constraints: bool = True) -> LabelResult:
     """Read a photo. `zoom` and `constraints` can be switched off to measure what they add."""
     small, scale = _shrink(image)
-    lines = engine.read(small)
-    result = _read_table(image, lines, scale, engine, zoom, constraints)
-    result.text = reading_order(lines)
-    return result
-
-
-def read_ingredients(image: np.ndarray, engine: Engine) -> str:
-    """The text of a photo in reading order."""
-    return reading_order(engine.read(_shrink(image)[0]))
-
-
-def _shrink(image: np.ndarray) -> tuple[np.ndarray, float]:
-    scale = min(1.0, FIRST_PASS_SIDE / max(image.shape[:2]))
-    if scale == 1:
-        return image, scale
-    return cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), scale
-
-
-def _read_table(
-    image: np.ndarray, lines: list[Line], scale: float, engine: Engine, zoom: bool, constraints: bool
-) -> LabelResult:
-    first = interpret(lines, constraints)
+    first = interpret(engine.read(small), constraints)
     if not zoom or first.reading.table_box is None:
         return first
 
@@ -105,6 +85,54 @@ def _read_table(
     if quality(second.panel) < quality(first.panel):
         return fill_gaps(first, second)
     return fill_gaps(second, first)
+
+
+def read_ingredients(image: np.ndarray, engine: Engine) -> str:
+    """The text of a photo in reading order.
+
+    One look at the whole photo skips some lines of small or curved print, and a skipped line may
+    name an allergen. So the photo is also read in four enlarged, overlapping parts.
+    """
+    small, scale = _shrink(image)
+    lines = engine.read(small)
+    height, width = image.shape[:2]
+    part_h, part_w = max(int(height * 0.58), 1), max(int(width * 0.58), 1)
+    factor = min(MAX_ENLARGEMENT, FIRST_PASS_SIDE / max(part_h, part_w))
+    how = cv2.INTER_AREA if factor < 1 else cv2.INTER_CUBIC
+    for top in (0, height - part_h):
+        for left in (0, width - part_w):
+            part = image[top : top + part_h, left : left + part_w]
+            part = cv2.resize(part, None, fx=factor, fy=factor, interpolation=how)
+            lines += [line.moved(left * scale, top * scale, factor / scale) for line in engine.read(part)]
+    return reading_order(_merge(lines))
+
+
+def _shrink(image: np.ndarray) -> tuple[np.ndarray, float]:
+    scale = min(1.0, FIRST_PASS_SIDE / max(image.shape[:2]))
+    if scale == 1:
+        return image, scale
+    return cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), scale
+
+
+def _merge(lines: list[Line]) -> list[Line]:
+    """Where several passes read the same print, keep the longest and surest reading."""
+    kept: list[Line] = []
+    for line in sorted(lines, key=lambda l: -len(l.text) * l.score**3):
+        if not any(_same_print(line, other) for other in kept):
+            kept.append(line)
+    return kept
+
+
+def _same_print(line: Line, longer: Line) -> bool:
+    """Does `line` lie on `longer`? Lines that only share an end are both kept."""
+    dx, dy = line.cx - longer.cx, line.cy - longer.cy
+    cos, sin = math.cos(longer.angle), math.sin(longer.angle)  # measure along the slope of the text
+    offsets = (abs(dx * cos + dy * sin), abs(dy * cos - dx * sin))
+    shares = [
+        min(1.0, ((m + n) / 2 - offset) / max(min(m, n), 1))
+        for offset, m, n in zip(offsets, (line.width, line.height), (longer.width, longer.height), strict=True)
+    ]
+    return min(shares) > 0.4 and max(shares) > 0.85 and shares[line.height > line.width] > 0.8
 
 
 def fill_gaps(best: LabelResult, other: LabelResult) -> LabelResult:

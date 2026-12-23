@@ -8,6 +8,7 @@ reported as "free from". The caller must show `CAUTION` whenever no allergen was
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -50,10 +51,11 @@ class Presence(StrEnum):
 
 # OCR drops spaces, so long and distinctive names are matched inside longer words too.
 _TERMS: dict[Allergen, str] = {
-    Allergen.GLUTEN: r"(?<!buck)wheat|\bmaida\b|\bat+a\b|\bsoo?ji\b|semolina|\brava\b|\bdalia\b|barley|\brye\b"
+    Allergen.GLUTEN: r"(?:all|multi)[\s-]*purpose\s*flour|refined\s*flour"
+    r"|(?<!buck)wheat|\bmaida\b|\bat+a\b|\bsoo?ji\b|semolina|\brava\b|\bdalia\b|barley|\brye\b"
     r"|\boats?\b|oatmeal|\bmalt(?:ed)?\b|malt\s*extract|gluten|\bspelt\b|\bdurum\b|triticale|\bseitan\b|bread\s*crumbs?|vermicelli",
     Allergen.MILK: r"milk|\bm[il1|]{1,2}k\b|butter|\bghee\b|cheese|\bcurd\b|yogh?urt|\bdahi\b|paneer|\bwhey\b|casein"
-    r"|lactose|\bkhoy?a\b|\bkhova\b|\bmawa\b|dairy|\bcream\b|\bchh?ana\b|lactalbumin",
+    r"|lactose|\bkhoy?a\b|\bkhova\b|\bmawa\b|dairy|\bcream\b|\bchh?ena\b|\bchhana\b|lactalbumin",
     Allergen.EGG: r"\beggs?\b|\begg\s*(?:white|yolk|powder)|albumen|ovalbumin|mayonnaise|lysozyme",
     Allergen.FISH: r"\bfish(?:es)?\b|anchov|\btuna\b|salmon|sardine|mackerel|\bsurimi\b|\bcod\b|isinglass",
     Allergen.CRUSTACEANS: r"crustacean|shrimp|prawn|\bcrabs?\b|lobster|\bkrill\b|crayfish|shell\s*fish",
@@ -63,7 +65,7 @@ _TERMS: dict[Allergen, str] = {
     Allergen.SOY: r"\bsoy|soya|soy\s*bean|\btofu\b|\bedamame\b|\bmiso\b|\btempeh?\b",
     Allergen.SULPHITES: r"sul(?:ph|f)it(?:e|ing)|sul(?:ph|f)ur\s*dioxide",
     Allergen.MUSTARD: r"mustard|\bsarson\b|\brai\b",
-    Allergen.SESAME: r"sesame|\btil\b|gingelly|\btahini\b",
+    Allergen.SESAME: r"sesame|\btil\b|white\s*till?\b|gingelly|\btahini\b",
     Allergen.CELERY: r"\bcelery\b|celeriac",
     Allergen.LUPIN: r"\blupine?s?\b",
     Allergen.MOLLUSCS: r"mollus[ck]|oyster|\bsquids?\b|mussel|\bclams?\b|octopus|scallop",
@@ -130,7 +132,7 @@ _SUGARS = {
     "jaggery": r"\bjaggery\b|\bgur\b",
     "honey": r"\bhoney\b",
     "glucose or glucose syrup": r"glucose(?!\s*oxidase)|\bdextrose\b",
-    "fructose": r"fructose(?!\s*oligo)|\bHFCS\b",
+    "fructose": r"(?<!oligo)fructose(?!\s*oligo)|\bHFCS\b",
     "invert syrup": r"\binvert(?:ed)?\s*(?:sugar\s*)?syrup|\binvert(?:ed)?\s*sugar",
     "maltose or malt syrup": r"\bmaltose\b|\bmalt\s*syrup",
     "golden syrup": r"golden\s*syrup",
@@ -138,7 +140,7 @@ _SUGARS = {
     "maple, date or rice syrup": r"(?:maple|date|rice|agave|malt)\s*(?:syrup|nectar)",
     "molasses": r"molasses|\btreacle\b",
     "sucrose": r"\bsucrose\b",
-    "fruit juice concentrate": r"juice\s*concentrate|concentrated\s*(?:\w+\s*)?juice",
+    "fruit juice concentrate": r"juice\s*concentrate|concentrated\s*(?:\w+\s*){0,3}juice",
     "cane juice": r"cane\s*juice",
     "condensed milk (sweetened)": r"sweetened\s*condensed",
 }
@@ -147,8 +149,8 @@ HIDDEN = set(_SUGARS) - {"sugar"}
 
 _CODE = r"\d{3,4}\s?[a-f]?(?![\d%])\s*(?:\([^()\d]{0,4}\))?"
 _CODES_RE = re.compile(
-    rf"\b(?:T?[I1l]?NS|IN5|E|(?:colou?rs?|preservatives?|emulsifiers?|stabili[sz]ers?|thickeners?|regulators?|antioxidants?"
-    rf"|agents?|sweeteners?|enhancers?|improvers?|humectants?)\s*[\[({{])\s*[-:.({{\[]*\s*"
+    rf"\b(?:T?[I1l]?NS|IN5|IN(?=[\s-])|E|(?:colou?rs?|preservatives?|emulsifiers?|stabili[sz]ers?|thickeners?|regulators?|antioxidants?"
+    rf"|agents?|sweeteners?|enhancers?|improvers?|humectants?))\s*[-:.({{\[]*\s*"
     rf"({_CODE}(?:\s*(?:,|&|and|/|\+)\s*(?:T?[I1l]?NS|E)?[\s.-]*{_CODE})*)",
     re.I,
 )
@@ -156,9 +158,14 @@ _CODES_RE = re.compile(
 _BRACKETED_RE = re.compile(rf"(?<=[a-z])\s*[\[({{]\s*({_CODE}(?:\s*(?:,|&|and)\s*{_CODE})*)\s*[\])}}]", re.I)
 _HYDROGENATED = re.compile(r"(?<!non[\s-])(?<!un)hydrogenated", re.I)
 _HEADING = re.compile(r"\b[il1]?ngr[eé]d[il1]?[a-z]{2,6}(?![a-z])|\bingredients", re.I)
+_FOOD_WORDS = re.compile(
+    r"salt|sugar|\boil\b|powder|flour|spice|water|milk|starch|solids|flavour|acidity|emulsifier|preservative|\bfat\b"
+    r"|butter|cocoa|glucose|extract|syrup|maida|rice|wheat|maltodextrin",
+    re.I,
+)
 _LIST_END = re.compile(
     r"\ballerg|\bcontains?\s*(?:permitted|added|wheat|milk|soy|nut)|\bmay\s*contain|\bnutri(?:tion|ent)|\bstor(?:e|age)\b"
-    r"|\bcalories\b|\benergy\s*[(\d]|\b(?:lic|batch)\b|\bmanufactured|\bmarketed|\bmfd|\bnet\s*(?:w|q)|\bbest\s*before|\bserving",
+    r"|\bcalories\b|\benergy\b|\brda\b|\bof\s*which\b|\btotal\s*(?:carb|sugar|fat)|\b(?:lic|batch)\b|\bmanufactured|\bmarketed|\bmfd|\bnet\s*(?:w|q)|\bbest\s*before|\bserving",
     re.I,
 )
 
@@ -297,9 +304,16 @@ def find_allergens(text: str) -> list[AllergenFinding]:
     return sorted(best.values(), key=lambda f: (order.index(f.presence), list(Allergen).index(f.allergen)))
 
 
+def _tidy_codes(text: str) -> str:
+    """Undo common misreadings: "15Od" for 150d, "INS 33g" for INS 339 and an accent on INS."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    plain = re.sub(r"(?<=NS )[\dgqoO]{3}(?=\W)", lambda m: re.sub("[gq]", "9", m[0]), plain)
+    return re.sub(r"(?<=\d)[oO](?=[\da-f]?\b)", "0", plain)
+
+
 def find_additives(text: str) -> list[Additive]:
     found: dict[str, Additive] = {}
-    text = re.sub(r"(?<=\d)[oO](?=[\da-f]?\b)", "0", text)
+    text = _tidy_codes(text)
     groups = [(m.start(), m[1]) for m in _CODES_RE.finditer(text)]
     groups += [(m.start(), m[1]) for m in _BRACKETED_RE.finditer(text) if not re.match(r"[1-9]00\W*$", m[1])]
     for _, group in sorted(groups):
@@ -316,11 +330,20 @@ def find_additives(text: str) -> list[Additive]:
 
 def ingredient_list(text: str) -> str:
     """The part of the text that lists ingredients, or "" when there is none."""
-    parts = []
-    for heading in _HEADING.finditer(text):
-        end = _LIST_END.search(text, heading.end() + 3)
-        parts.append(text[heading.end() : end.start() if end else heading.end() + 1200])
-    return max(parts, key=len, default="").strip(" :-\n")
+    after_heading = [text[heading.end() : heading.end() + 1200] for heading in _HEADING.finditer(text)]
+    # The heading may be lost or stand apart from its list, so any paragraph can be the list too.
+    for candidates, least in ((after_heading, 2), (text.split("\n\n"), 3), (after_heading, 0)):
+        parts = [_until_list_ends(part) for part in candidates]
+        best = max(parts, key=lambda part: len(_FOOD_WORDS.findall(part)), default="")
+        if best and len(_FOOD_WORDS.findall(best)) >= least:
+            return best
+    return ""
+
+
+def _until_list_ends(text: str) -> str:
+    text = text.strip(" :-\n")
+    end = _LIST_END.search(text, 3)
+    return (text[: end.start()] if end else text).strip()
 
 
 def find_sugars(listed: str) -> list[str]:
