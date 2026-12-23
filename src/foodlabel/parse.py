@@ -11,7 +11,7 @@ import difflib
 import math
 import re
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -195,12 +195,31 @@ def _find_serving(text: str) -> float | None:
     for pattern in SERVING_RES:
         for match in pattern.finditer(text):
             size = float(match[1])
+            if size == 100 and re.search(r"per\s*$", text[: match.start(1)], re.I):
+                continue  # "Per serving | Per 100 g" on one row
             if 1 <= size <= 1000:
                 return size
     # "Per Serving" with "(53 g)" printed underneath, or "1 bag (25g)".
     sizes = [float(m[1]) for m in re.finditer(r"\(\s*(\d+(?:\.\d+)?)\s*(?:gm|g|ml)\s*\)", text, re.I)]
     sizes = [size for size in sizes if 1 <= size <= 1000 and size != 100]
     return sizes[0] if sizes else None
+
+
+def _serving_beside(lines: list[Line]) -> float | None:
+    """The amount printed to the right of "Serving size", on packs too curved to join rows."""
+    for title in lines:
+        if not re.search(r"serving\s*size(?!.*\d)", title.text, re.I):
+            continue
+        beside = [
+            (abs(l.cy - title.cy) + 0.1 * (l.cx - title.cx), float(match[1]))
+            for l in lines
+            if l.cx > title.cx and abs(l.cy - title.cy) < 1.5 * title.height
+            for match in [re.fullmatch(r"\W*(\d+(?:\.\d+)?)\s*(?:gm|g|ml)\W*", l.text, re.I)]
+            if match and 1 <= float(match[1]) <= 1000
+        ]
+        if beside:
+            return min(beside)[1]
+    return None
 
 
 def _to_base_unit(nutrient: str, value: float, unit: str) -> float | None:
@@ -263,10 +282,10 @@ def parse(raw_lines: list[Line], layout: str = "rows", slope: float = 0.0) -> Re
     )
     reading = Reading()
     text = rows_as_text(lines)
-    reading.serving_size = _find_serving(text)
+    reading.serving_size = _find_serving(text) or _serving_beside(lines)
     has_per_100 = bool(PER_100_RE.search(text))
     has_per_serve = bool(PER_SERVE_RE.search(text))
-    if not has_per_100 and reading.serving_size and re.search(r"nutrition\s*facts", text, re.I):
+    if not has_per_100 and _facts_panel(text):
         has_per_serve = True  # the American layout is always per serving
     reading.is_liquid = bool(re.search(r"(?:per|/)?\s*1[0O]{2}\s*ml", text, re.I))
 
@@ -313,7 +332,19 @@ def parse(raw_lines: list[Line], layout: str = "rows", slope: float = 0.0) -> Re
         ]
         _locate_table(reading, spots, [n for n, _ in numbers], box_lines)
 
+    if has_per_100 and (has_per_serve or _facts_panel(text) or reading.serving_size) and wanted:
+        # "13 g/100 g" in a claim under the table says nothing about the table itself.
+        has_per_100 = any(
+            h.kind == "per_100" and len({l.kind for l in wanted if l.y > h.y - 0.5 * h.height}) >= 3 for h in headers
+        )
+        has_per_serve = has_per_serve or not has_per_100
+
     by_label = _assign_below(labels, numbers) if layout == "columns" else _assign(labels, numbers)
+    paired, serving_size = _pair_columns(labels, by_label, headers, reading.serving_size)
+    if serving_size is not None and (
+        reading.serving_size is None or abs(serving_size / reading.serving_size - 1) > 0.05
+    ):
+        reading.serving_size = serving_size  # the columns themselves say how large a serving is
     for index, label in enumerate(labels):
         if label.kind in {"other", "energy_from_fat"}:
             continue
@@ -329,6 +360,7 @@ def parse(raw_lines: list[Line], layout: str = "rows", slope: float = 0.0) -> Re
             usable = usable[1:]  # "Protein g | 7.7" read as "Protein 9 | 7.7"
         columns = _column_kinds(label, usable, headers, has_per_100, has_per_serve)
         for position, ((span, match), (kind, certain)) in enumerate(zip(usable, columns, strict=True)):
+            kind, certain = paired.get(id(span), (kind, certain))
             if kind == "percent":
                 continue
             printed_unit = (match["unit"] or "").lower().replace(" ", "")
@@ -338,9 +370,118 @@ def parse(raw_lines: list[Line], layout: str = "rows", slope: float = 0.0) -> Re
                 value /= 2.5  # salt is 40% sodium by weight
             _add(
                 reading, nutrient, value, value_unit, kind, certain, span, match[0].strip(),
-                extra=0.4 * position, unit_was_printed=bool(printed_unit),
+                extra=0.4 * position, unit_was_printed=bool(printed_unit), in_pair=paired.get(id(span), ("", False))[1],
             )  # fmt: skip
+    if paired:
+        _use_agreement(reading)
     return reading
+
+
+def _facts_panel(text: str) -> bool:
+    """The American panel ("Nutrition Facts ... Calories"), whose numbers are always per serving."""
+    return bool(
+        re.search(r"(?:nutrition|supplement)\w*\s*facts", text, re.I) and re.search(r"\bcalories\b", text, re.I)
+    )
+
+
+def _pair_columns(
+    labels: list[_Span],
+    by_label: dict[int, list[tuple[_Span, re.Match[str]]]],
+    headers: list[_Span],
+    serving_size: float | None,
+) -> tuple[dict[int, tuple[str, bool]], float | None]:
+    """Tell per-100 and per-serving numbers apart by their ratio.
+
+    Returns the basis by span id, and the serving size that the ratio implies.
+
+    When a pack prints both, every nutrient has two numbers that differ by the same factor, the
+    serving size over 100. Percentages of a daily value do not behave like that. This works where
+    headings are cut off or merged, and also when the two sets are in separate tables.
+    """
+    printed: dict[str, list[tuple[_Span, float, float, str]]] = defaultdict(list)
+    for index, values in by_label.items():
+        kind = labels[index].kind
+        if kind in {"other", "energy_from_fat"}:
+            continue
+        for span, match in values:
+            unit = (match["unit"] or "").lower().replace(" ", "")
+            if unit == "%":
+                continue
+            value = _number(match)
+            decimals = len(re.sub(r"\s", "", match["number"]).replace(",", ".").partition(".")[2])
+            rounding = 0.5 * 10**-decimals / value if value else 1.0
+            if rounding < 0.08:
+                printed[kind].append((span, value, rounding, "kj" if unit == "kj" else ""))
+
+    votes = []  # (ratio, tolerance, nutrient, smaller, larger)
+    for kind, found in printed.items():
+        for i, (span_a, a, round_a, unit_a) in enumerate(found):
+            for span_b, b, round_b, unit_b in found[i + 1 :]:
+                if unit_a == unit_b and a != b:
+                    (small, low), (large, high) = sorted([(a, span_a), (b, span_b)], key=lambda pair: pair[0])
+                    votes.append((small / large, 0.01 + round_a + round_b, kind, low, high, small))
+
+    best: list[tuple[float, float, str, _Span, _Span, float]] = []
+    best_rank = (0, 0.0)
+    for ratio, *_ in votes:
+        if ratio > 0.93:
+            continue
+        group = [v for v in votes if abs(v[0] / ratio - 1) < v[1]]
+        support = len({(v[2], v[5]) for v in group}) if len({v[5] for v in group}) > 1 else 1
+        fits = serving_size is not None and (
+            abs(ratio * 100 / serving_size - 1) < 0.05 or abs(100 / ratio / serving_size - 1) < 0.05
+        )
+        if len({v[2] for v in group}) < (3 if fits else 4):
+            continue
+        rank = (support + 2 * fits, -sum(abs(v[0] / ratio - 1) for v in group))
+        if rank > best_rank:
+            best, best_rank = group, rank
+    if not best:
+        return {}, None
+
+    ratio = float(np.median([v[0] for v in best]))
+    small_is_serving = True  # servings are usually under 100 g
+    if serving_size is not None and abs(100 / ratio / serving_size - 1) < 0.05:
+        small_is_serving = False
+    elif serving_size is None or abs(ratio * 100 / serving_size - 1) >= 0.05:
+        amounts = [h for h in headers if h.kind in {"per_100", "serve"}]
+        agree = 0
+        for _, _, _, low, high, _ in best:
+            for span, basis in ((low, "serve"), (high, "per_100")):
+                over = [h for h in amounts if h.y < span.y and h.left - span.height < span.x < h.right + span.height]
+                if over:
+                    agree += 1 if max(over, key=lambda h: h.y).kind == basis else -1
+        small_is_serving = agree >= 0
+
+    known: dict[int, tuple[str, bool]] = {}
+    anchors: list[tuple[_Span, str]] = []
+    for _, _, _, low, high, _ in best:
+        for span, is_small in ((low, True), (high, False)):
+            basis = "serve" if is_small == small_is_serving else "per_100"
+            known[id(span)] = (basis, True)
+            anchors.append((span, basis))
+    # A number whose partner was not read takes the basis of the nearest column.
+    for found in printed.values():
+        for span, *_ in found:
+            if id(span) not in known:
+                near = min(anchors, key=lambda a: abs(a[0].x - span.x) + 0.3 * abs(a[0].y - span.y))
+                if abs(near[0].x - span.x) < 2 * span.height:
+                    known[id(span)] = (near[1], False)
+    return known, round(100 * ratio if small_is_serving else 100 / ratio, 1)
+
+
+def _use_agreement(reading: Reading) -> None:
+    """Where both columns were read, trust values on which they agree over those they do not."""
+    for nutrient, candidates in reading.candidates.items():
+        direct = [c for c in candidates if c.source == "per_100"]
+        scaled = [c for c in candidates if c.source == "from_serving"]
+        agreed = {
+            id(c) for a in direct for b in scaled if abs(a.value - b.value) <= 0.02 * a.value + 0.03 for c in (a, b)
+        }
+        if agreed:
+            reading.candidates[nutrient] = [
+                replace(c, penalty=0.4 * c.penalty if id(c) in agreed else c.penalty + 0.7) for c in candidates
+            ]
 
 
 def _set_slopes(labels: list[_Span], lines: list[Line]) -> None:
@@ -497,12 +638,13 @@ def _add(
     printed: str,
     extra: float = 0.0,
     unit_was_printed: bool = False,
+    in_pair: bool = False,
 ) -> None:
     base = extra + (1 - span.score) + (0 if certain or kind == "serve" else 0.3)
     if unit == "kj":
         base += 0.1
     # "5g" often comes out as "59". Only believable where no unit was printed anywhere in the row.
-    misread_g = unit == "" and re.fullmatch(r"\d+(\.\d+)?9", printed) is not None
+    misread_g = unit == "" and not in_pair and re.fullmatch(r"\d+(\.\d+)?9", printed) is not None
     unit_missing = unit == ""
     unit = unit or DEFAULT_UNIT.get(nutrient, "g")
     converted = _to_base_unit(nutrient, value, unit)
