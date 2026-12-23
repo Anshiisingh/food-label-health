@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from . import imaging
+from .layout import reading_order
 from .ocr import Engine, Line
 from .parse import Reading, parse, turn
 from .reconcile import Panel, check, energy_mismatch, explain, reconcile
@@ -31,6 +32,7 @@ class LabelResult:
     turns: int
     layout: str
     zoomed: bool = False
+    text: str = ""  # everything on the photo in reading order, for finding the ingredients
 
 
 def quality(panel: Panel) -> float:
@@ -67,9 +69,29 @@ def interpret(lines: list[Line], constraints: bool = True) -> LabelResult:
 
 def read_label(image: np.ndarray, engine: Engine, *, zoom: bool = True, constraints: bool = True) -> LabelResult:
     """Read a photo. `zoom` and `constraints` can be switched off to measure what they add."""
+    small, scale = _shrink(image)
+    lines = engine.read(small)
+    result = _read_table(image, lines, scale, engine, zoom, constraints)
+    result.text = reading_order(lines)
+    return result
+
+
+def read_ingredients(image: np.ndarray, engine: Engine) -> str:
+    """The text of a photo in reading order."""
+    return reading_order(engine.read(_shrink(image)[0]))
+
+
+def _shrink(image: np.ndarray) -> tuple[np.ndarray, float]:
     scale = min(1.0, FIRST_PASS_SIDE / max(image.shape[:2]))
-    small = image if scale == 1 else cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    first = interpret(engine.read(small), constraints)
+    if scale == 1:
+        return image, scale
+    return cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), scale
+
+
+def _read_table(
+    image: np.ndarray, lines: list[Line], scale: float, engine: Engine, zoom: bool, constraints: bool
+) -> LabelResult:
+    first = interpret(lines, constraints)
     if not zoom or first.reading.table_box is None:
         return first
 

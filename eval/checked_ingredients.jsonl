@@ -1,0 +1,59 @@
+{"code": "8904004404630", "contains": ["peanut"], "may_contain": ["tree_nuts", "gluten", "milk", "soy", "mustard", "sesame"], "additives": [], "sugars": ["sugar"]}
+{"code": "8906024480878", "contains": ["milk"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8906097590788", "contains": [], "may_contain": [], "additives": ["330", "415", "202", "955"], "sugars": []}
+{"code": "8904063254696", "contains": ["peanut", "tree_nuts"], "may_contain": ["gluten", "milk", "soy"], "additives": ["330", "551", "627", "631"], "sugars": []}
+{"code": "8904057300095", "contains": ["milk", "gluten"], "may_contain": ["tree_nuts", "soy"], "additives": ["422", "500", "503", "450", "330", "322", "477", "471", "410", "412", "476", "141"], "sugars": ["sugar", "glucose or glucose syrup"]}
+{"code": "8901030757501", "contains": ["gluten"], "may_contain": ["soy", "milk", "mustard", "celery", "tree_nuts"], "additives": ["415", "330", "551", "627", "631"], "sugars": ["sugar"]}
+{"code": "8901393012156", "contains": [], "may_contain": [], "additives": ["440", "330", "296", "122"], "sugars": ["sugar", "invert syrup", "glucose or glucose syrup"]}
+{"code": "8905507003146", "contains": ["mustard"], "may_contain": [], "additives": ["260", "211"], "sugars": []}
+{"code": "8909177022858", "contains": [], "may_contain": ["gluten"], "additives": [], "sugars": []}
+{"code": "8906153091105", "contains": [], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8906131681328", "contains": ["gluten"], "may_contain": ["tree_nuts"], "additives": ["170"], "sugars": ["sugar"]}
+{"code": "8901071732857", "contains": ["gluten"], "may_contain": ["milk", "tree_nuts"], "additives": ["150a", "415", "202"], "sugars": ["sugar", "invert syrup", "glucose or glucose syrup"]}
+{"code": "8908024353084", "contains": ["gluten", "egg", "milk"], "may_contain": [], "additives": ["464", "415", "282", "200", "102", "140", "133", "160a"], "sugars": ["sugar"]}
+{"code": "8901542001642", "contains": [], "may_contain": [], "additives": ["330", "110"], "sugars": ["sucrose", "glucose or glucose syrup"]}
+{"code": "8906153564050", "contains": ["milk"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8908019726374", "contains": ["milk", "gluten"], "may_contain": [], "additives": ["322", "500"], "sugars": ["sugar"]}
+{"code": "8908001246873", "contains": [], "may_contain": [], "additives": [], "sugars": ["sugar"]}
+{"code": "8901042972978", "contains": ["gluten", "soy", "mustard", "milk"], "may_contain": ["tree_nuts"], "additives": ["551", "334"], "sugars": [], "unsure": ["330", "sugar"]}
+{"code": "8901725016838", "contains": ["gluten"], "may_contain": ["soy"], "additives": [], "sugars": []}
+{"code": "8906190000047", "contains": ["tree_nuts", "milk"], "may_contain": [], "additives": ["100", "141"], "sugars": ["sugar"]}
+{"code": "8904043551555", "contains": ["gluten", "milk"], "may_contain": [], "additives": ["471", "260", "297", "300"], "sugars": ["sugar"], "unsure": ["282", "330"]}
+{"code": "8901052020706", "contains": [], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8906069725705", "contains": [], "may_contain": ["gluten"], "additives": [], "sugars": []}
+{"code": "8904089994675", "contains": ["milk"], "may_contain": [], "additives": ["102", "110"], "sugars": ["sugar"]}
+{"code": "8906024040058", "contains": [], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8901888006363", "contains": [], "may_contain": [], "additives": ["330", "440", "160a", "300"], "sugars": ["sugar", "fruit juice concentrate"]}
+{"code": "8901058000450", "contains": ["gluten"], "may_contain": ["milk", "soy"], "additives": ["508", "412", "501", "500", "451", "635", "330", "150d"], "sugars": ["sugar"]}
+{"code": "8904083303077", "contains": ["milk"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8904063201157", "contains": ["mustard"], "may_contain": [], "additives": ["330"], "sugars": []}
+{"code": "8904246960055", "contains": [], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8902080002290", "contains": [], "may_contain": [], "additives": [], "sugars": [], "unsure": ["951", "955", "950"]}
+{"code": "8909428301008", "contains": ["milk", "tree_nuts", "soy"], "may_contain": [], "additives": ["476", "322"], "sugars": ["sugar"]}
+{"code": "8904089920490", "contains": ["milk"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8908024977167", "contains": ["milk", "gluten"], "may_contain": [], "additives": ["322", "965", "476"], "sugars": []}
+{"code": "8901512140708", "contains": ["peanut", "tree_nuts"], "may_contain": [], "additives": [], "sugars": ["sugar", "honey", "molasses"]}
+{"code": "8904132967793", "contains": [], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8904422700901", "contains": ["gluten"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8908022793011", "contains": [], "may_contain": [], "additives": ["330", "211", "122"], "sugars": ["sugar"]}
+{"code": "8901058013979", "contains": [], "may_contain": [], "additives": ["1422", "415", "260", "211"], "sugars": ["sugar"]}
+{"code": "8906135090713", "contains": [], "may_contain": [], "additives": [], "sugars": ["honey"]}
+{"code": "8906069403412", "contains": [], "may_contain": [], "additives": ["260", "297", "211"], "sugars": ["sugar", "glucose or glucose syrup"]}
+{"code": "8904106400455", "contains": ["milk"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8901491003704", "contains": ["gluten", "milk"], "may_contain": [], "additives": ["330", "334", "635", "551", "170", "471"], "sugars": ["sugar"]}
+{"code": "8908015184017", "contains": ["milk"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8906156483402", "contains": [], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8906196131202", "contains": [], "may_contain": [], "additives": [], "sugars": ["jaggery"]}
+{"code": "8906198980426", "contains": ["milk"], "may_contain": [], "additives": [], "sugars": []}
+{"code": "8901552011600", "contains": [], "may_contain": ["tree_nuts", "peanut", "soy"], "additives": [], "sugars": [], "unsure": ["mustard", "sesame"]}
+{"code": "8908025188043", "contains": ["milk", "gluten", "soy"], "may_contain": ["tree_nuts"], "additives": ["492", "322", "476", "471", "475", "477", "415", "461", "491", "412", "339", "433", "481", "1450", "331", "968", "1400", "466", "407", "304", "102", "171"], "sugars": ["sugar", "glucose or glucose syrup"]}
+{"code": "8904335602064", "contains": ["gluten", "soy", "sesame", "tree_nuts"], "may_contain": [], "additives": [], "sugars": ["sugar", "honey"]}
+{"code": "8906020581982", "contains": [], "may_contain": ["gluten"], "additives": [], "sugars": []}
+{"code": "8902579000370", "contains": [], "may_contain": [], "additives": ["330", "331", "466", "300", "110"], "sugars": ["sugar"]}
+{"code": "8901042971179", "contains": [], "may_contain": ["soy"], "additives": ["551", "334"], "sugars": ["jaggery"]}
+{"code": "8906000212202", "contains": ["milk"], "may_contain": [], "additives": ["102", "110"], "sugars": []}
+{"code": "8908000870178", "contains": ["tree_nuts"], "may_contain": ["peanut", "mustard", "soy"], "additives": [], "sugars": [], "unsure": ["gluten"]}
+{"code": "8903363011435", "contains": ["tree_nuts"], "may_contain": [], "additives": [], "sugars": ["sugar"]}
+{"code": "8904288626070", "contains": ["sulphites"], "may_contain": [], "additives": ["440", "330", "211", "224", "122"], "sugars": ["sugar"]}
+{"code": "8901786030507", "contains": [], "may_contain": ["mustard"], "additives": [], "sugars": []}
+{"code": "8907003500129", "contains": ["sesame"], "may_contain": [], "additives": [], "sugars": []}
