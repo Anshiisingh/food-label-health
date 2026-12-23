@@ -10,7 +10,7 @@
 <body>
 <header>
   <h1>Is this food a good fit for you?</h1>
-  <p>Take a photo of the nutrition table on the pack. You get advice based on your own daily limits, with the source of every number.</p>
+  <p>Take a photo of the nutrition table on the pack. You get advice based on your own daily limits, with the source of every number. Add the ingredient list to be warned about allergens, hidden sugars and additives.</p>
 </header>
 
 <main>
@@ -25,10 +25,18 @@
     <p id="status" role="status"></p>
 
     <form id="panel" class="facts" autocomplete="off">
-      <div class="facts-title">Nutrition per 100 <select id="unit" aria-label="Food or drink"><option value="g">g</option><option value="ml">ml</option></select></div>
+      <div class="facts-title">Nutrition per <select id="basis" aria-label="Amount the numbers are for"><option value="">choose</option><option value="100" selected>100</option><option value="serving">serving in</option></select> <select id="unit" aria-label="Food or drink"><option value="g">g</option><option value="ml">ml</option></select></div>
+      <label id="serving-field" hidden>One serving is <input id="serving" type="number" min="1" max="2000" step="any" inputmode="decimal"> <span class="unit">g</span></label>
       <div id="rows"></div>
       <ul id="warnings"></ul>
     </form>
+
+    <div class="ingredients">
+      <label for="ingredients">Ingredients and allergy advice</label>
+      <p class="hint"><label class="link file"><input type="file" id="ingredient-photo" accept="image/*">Read them from a photo</label> or type them in. Include the lines that start with “Contains” and “May contain”.</p>
+      <p id="ingredient-status" role="status"></p>
+      <textarea id="ingredients" rows="7" maxlength="20000" spellcheck="false"></textarea>
+    </div>
   </section>
 
   <section aria-labelledby="you-title" class="you-side">
@@ -49,6 +57,9 @@
         <label><input type="checkbox" name="conditions" value="high_cholesterol"> High cholesterol</label>
         <label><input type="checkbox" name="conditions" value="kidney_disease"> Kidney disease</label>
       </fieldset>
+      <fieldset id="allergies">
+        <legend>Allergies</legend>
+      </fieldset>
       <div class="grid food">
         <label>How much you will eat (<span class="unit">g</span>)<input id="portion" type="number" min="1" max="2000" step="any" value="30" required></label>
         <label>Kind of food<select id="category"><option value="">Not listed</option></select></label>
@@ -68,7 +79,7 @@
 </main>
 
 <footer>
-  <p>General guidance for adults, not medical advice. It does not cover pregnancy, allergies or medicines. If you have a health condition, follow your doctor or dietitian. Photos are read in memory and never stored. Your profile is stored only if you choose to save it.</p>
+  <p>General guidance for adults, not medical advice. It does not cover pregnancy or medicines. The allergy check can miss things, so always read the pack. If you have a health condition, follow your doctor or dietitian. Photos are read in memory and never stored. Your profile is stored only if you choose to save it.</p>
   <p>Product data from <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL). <a href="/docs">API documentation</a></p>
 </footer>
 <script src="/static/app.js"></script>

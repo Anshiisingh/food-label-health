@@ -11,11 +11,31 @@ enlarge it, even the lighting -> OCR again -> fill gaps from the first reading
 
 **Parsing (`parse.py`).** Finds nutrient names ("Saturated fat", "of which sugars") and pairs each with the numbers beside it. Column headings say whether a number is per 100 g, per serving or a percentage of the daily value. The result is a list of *candidates* for each nutrient, and each has a penalty for how doubtful it is. For example, "119" might be printed, or it might be "11.9" with the dot lost, which costs more.
 
+**Per 100 g or per serving?** Many packs print both, and OCR often loses the headings. Within one label, the per-serving column is always the same fraction of the per-100 g column: a 30 g serving gives 0.3 for energy, fat, sugar and salt alike. A "% of daily value" column has no such constant ratio. So the parser looks for a pair of columns with one ratio, and compares it with the serving size when that is printed. If nothing shows what the numbers are per, the app asks.
+
 **Choosing values (`reconcile.py`).** Tries every combination of candidates for energy, fat, carbohydrate and protein. The cost of a combination is its penalties plus how far it is from energy = 4 × protein + 4 × carbohydrate + 9 × fat. The cheapest one wins. The energy term has a cap, because some real labels do not add up, and clear print should win over arithmetic.
 
 **Reading twice (`reader.py`).** Small print is the most common cause of errors. The first pass finds the table. The second reads only the table, cut from the full-size photo and enlarged so that letters are about 34 pixels high. The better-scoring pass is kept, and the other fills gaps.
 
 Photos also arrive sideways or tilted, so parsing is tried under several orientations and row slopes, and the most complete and consistent result is kept.
+
+## From photo to ingredient warnings
+
+```
+photo -> OCR of the whole photo + four enlarged parts -> merge -> paragraphs in reading order
+-> allergens, sugars, additive codes -> warnings for this person
+```
+
+**Reading everything (`reader.py`, `layout.py`).** One look at the whole photo skips some lines of small or curved print. For a nutrition table that costs a number. Here the skipped line might say "contains milk". So the photo is read again in four overlapping, enlarged parts, and where readings overlap the longer and surer one is kept. Lines are then grouped into paragraphs, because "may / contain traces of nuts" must stay one sentence even when a table is printed beside it.
+
+**Finding allergens (`ingredients.py`).** Plain rules, not machine learning, so each warning can show the words that caused it.
+
+- The whole text is searched, not only the list, in case the heading was lost.
+- One wrong letter is forgiven ("AImond", "Sora"), with a list of ordinary words that must not match ("custard" is not mustard, "sulphate" is not sulphite).
+- "Contains", "may contain" and "possibly" are kept apart. INS 322 is lecithin, often from soya, so without a named source it is "possibly".
+- Coconut milk, cocoa butter, buckwheat and nutmeg are not allergens in disguise. "Gluten-free oats" still warns about oats.
+
+**The two kinds of mistake are not equal.** A false alarm costs a look at the pack. A miss can put someone in hospital. So doubtful cases warn, and the app never says "safe" or "free from". A property-based test checks that on random text.
 
 ## From numbers to advice
 
@@ -33,7 +53,7 @@ A portion that uses 30% or more of a limit is "high". From 15% it is "watch". Th
 
 ## The machine learning part
 
-The model answers one question: do these numbers look like an ultra-processed food? The pack's nutrition table does not say, and the ingredient list is often on another side.
+The model answers one question: do these numbers look like an ultra-processed food? The pack's nutrition table does not say, and the ingredient list is often on another side of the pack.
 
 - **Features:** the nutrition values plus ratios such as sugar as a share of carbohydrate (`features.py`, shared by training and the app so they cannot drift apart).
 - **Model:** gradient boosted trees. They handle missing values, which are common on labels.
@@ -48,6 +68,6 @@ The model answers one question: do these numbers look like an ultra-processed fo
 
 **Why MySQL?** Products, profiles and history are ordinary related tables. Deleting a profile deletes its history, and the category index keeps the search for alternatives short.
 
-**What was the hardest error?** The per-serving column being read as per 100 g. Every number is then wrong by the same factor, so they still agree with each other. A likely fix is to train a small model that detects table columns.
+**What was the hardest error?** The per-serving column being read as per 100 g. Every number is then wrong by the same factor, so they still agree with each other and the arithmetic check sees nothing. The fix was to use that constant factor as the clue instead of fighting it.
 
 **What was a surprise?** The public dataset's own values matched the photo only 86% of the time, which made the app look worse than it was. Checking labels against the photos exposed that.

@@ -2,10 +2,11 @@
 
 Two references:
 
-* `checked_labels.jsonl`: 96 photos whose tables were transcribed from the photo (see README). Values
-  printed as "less than x" or "trace" are left out. 60 of them ("tuning") were measured once and
-  their errors were then used to improve the parser. The other 36 ("final") were transcribed after
-  the parser was frozen, and are the main result.
+* `checked_labels.jsonl`: 140 photos whose tables were transcribed from the photo (see README). Values
+  printed as "less than x" or "trace" are left out. The "second" set (44 photos) is the main result:
+  it was transcribed after the parser was frozen and before the parser's output on it was seen. The
+  "tuning" (60) and "first" (36) sets were each a fair test once, and their errors were then used to
+  improve the parser, so their scores now flatter it.
 * `labels.jsonl`: the values Open Food Facts contributors typed in. Larger, but some entries are
   wrong (per-serving numbers entered as per-100 g is the common one), so it understates accuracy.
 
@@ -126,15 +127,15 @@ def read_jsonl(path: Path) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--show-errors", choices=["final", "tuning"])
+    parser.add_argument("--show-errors", choices=["second", "first", "tuning"])
     args = parser.parse_args()
     os.environ["OMP_THREAD_LIMIT"] = "1"  # one Tesseract thread per worker, or they fight over the CPU
     CACHE.mkdir(parents=True, exist_ok=True)
 
-    sets: dict[str, dict[str, dict[str, float]]] = {"final": {}, "tuning": {}}
+    sets: dict[str, dict[str, dict[str, float]]] = {"second": {}, "first": {}, "tuning": {}}
     for row in read_jsonl(HERE / "checked_labels.jsonl"):
         sets[row["set"]][row["code"]] = row["values"]
-    checked = sets["final"] | sets["tuning"]
+    checked = sets["second"] | sets["first"] | sets["tuning"]
     crowd = {r["code"]: r["values"] for r in read_jsonl(HERE / "labels.jsonl") if r["split"] == "test"}
     jobs = [(code, variant) for variant in VARIANTS for code in checked]
     jobs += [(code, "PP-OCR, full pipeline") for code in crowd if code not in checked]

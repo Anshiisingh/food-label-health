@@ -35,6 +35,12 @@ class LabelResult:
     layout: str
     zoomed: bool = False
 
+    @property
+    def basis(self) -> str:
+        """What the pack's numbers were per: "per_100", "from_serving" (converted) or "unknown_basis"."""
+        sources = [candidate.source for candidate in self.panel.chosen.values()]
+        return max(dict.fromkeys(sources), key=sources.count, default="unknown_basis")
+
 
 def quality(panel: Panel) -> float:
     """How complete and self-consistent a panel is. Used only to compare readings of one photo."""

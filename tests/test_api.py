@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from foodlabel import api
 from foodlabel.config import Settings
 from foodlabel.db import Product, Scan, load_catalogue
+from foodlabel.ocr import Line
 
 ME = {"age": 30, "sex": "female", "height_cm": 165, "weight_kg": 65, "conditions": ["diabetes"]}
 
@@ -29,6 +30,7 @@ def test_read_a_label(client: TestClient) -> None:
     body = client.post("/api/labels", files=photo()).json()
     assert body["values"] == PANEL
     assert body["review"] == []
+    assert body["basis"] == "per_100"
     assert body["ultra_processed"] > 0.5
 
 
@@ -119,6 +121,31 @@ def test_catalogue_loads_once(client: TestClient, database_url: str) -> None:
     with Session(engine) as session:
         assert session.scalar(select(func.count()).select_from(Product)) == count > 2000
     engine.dispose()
+
+
+def test_ingredients_from_a_photo(client: TestClient, ocr: FakeOcr) -> None:
+    ocr.lines = [Line("Ingredients: sugar, milk solids, salt (INS 508)", 300, 100, 500, 24, 0.0, 0.99)]
+    read = client.post("/api/ingredients", files=photo()).json()
+    assert read["list_found"]
+    request = {"text": read["text"], "allergies": ["milk"], "conditions": ["diabetes"]}
+    body = client.post("/api/ingredients/check", json=request).json()
+    assert (body["tone"], body["headline"]) == ("bad", "Do not eat this. It contains milk.")
+    assert body["allergens"] == [
+        {"allergen": "milk", "name": "milk", "presence": "contains", "seen_as": "milk", "yours": True}
+    ]
+    assert body["additives"] == [{"code": "508", "name": "potassium chloride"}]
+    assert body["notes"][0]["source_url"].startswith("https://")
+
+    ocr.lines = []
+    assert client.post("/api/ingredients", files=photo()).status_code == 422
+    assert client.post("/api/ingredients/check", json={"text": ""}).status_code == 422
+    assert client.post("/api/ingredients/check", json={"text": "x", "allergies": ["dust"]}).status_code == 422
+
+
+def test_allergies_are_saved_with_the_profile(client: TestClient) -> None:
+    created = client.post("/api/profiles", json=ME | {"allergies": ["milk", "tree_nuts"]}).json()
+    assert client.get(f"/api/profiles/{created['id']}").json()["allergies"] == ["milk", "tree_nuts"]
+    assert ask(client, profile=None, profile_id=created["id"]).status_code == 200
 
 
 def test_page_is_served(client: TestClient) -> None:

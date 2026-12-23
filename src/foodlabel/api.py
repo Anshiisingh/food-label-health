@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
+import numpy as np
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,14 +15,15 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import Session
 
-from . import imaging
+from . import imaging, ingredients
 from .advice import SOURCES, Advice, Condition, Goal, Profile, advise
 from .config import Settings
 from .db import Product, ProfileRow, Scan, load_catalogue
+from .ingredients import Allergen, Presence
 from .ocr import Engine as OcrEngine
 from .ocr import RapidEngine
 from .processing import ultra_processed_probability
-from .reader import read_label
+from .reader import read_ingredients, read_label
 from .reconcile import check
 
 STATIC = Path(__file__).parent / "static"
@@ -59,9 +61,10 @@ class ProfileIn(BaseModel):
     activity: Literal["low", "light", "moderate", "high"] = "light"
     conditions: list[Condition] = []
     goal: Goal = Goal.MAINTAIN
+    allergies: list[Allergen] = []
 
     def to_profile(self) -> Profile:
-        return Profile(**self.model_dump(exclude={"conditions"}), conditions=frozenset(self.conditions))
+        return Profile(**self.model_dump(exclude={"conditions", "allergies"}), conditions=frozenset(self.conditions))
 
 
 class ProfileOut(ProfileIn):
@@ -73,6 +76,7 @@ class LabelOut(BaseModel):
     review: list[str]
     warnings: list[str]
     serving_size: float | None
+    basis: str  # what the pack's numbers were per: "per_100", "from_serving" (converted here) or "unknown_basis"
     is_liquid: bool
     ultra_processed: float | None
 
@@ -103,6 +107,44 @@ class ReasonOut(BaseModel):
     text: str
     source_name: str | None
     source_url: str | None
+
+
+class IngredientsText(BaseModel):
+    text: str
+    list_found: bool
+
+
+class IngredientsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=20_000)
+    allergies: list[Allergen] = []
+    conditions: list[Condition] = []
+    goal: Goal = Goal.MAINTAIN
+
+
+class AllergenOut(BaseModel):
+    allergen: Allergen
+    name: str
+    presence: Presence
+    seen_as: str
+    yours: bool
+
+
+class AdditiveOut(BaseModel):
+    code: str
+    name: str
+
+
+class IngredientsOut(BaseModel):
+    tone: Literal["bad", "caution", "unknown", "none"]
+    headline: str
+    caution: str
+    list_found: bool
+    allergens: list[AllergenOut]
+    sugars: list[str]
+    additives: list[AdditiveOut]
+    notes: list[ReasonOut]
 
 
 class Alternative(BaseModel):
@@ -206,7 +248,7 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
         yield
         app.state.engine.dispose()
 
-    app = FastAPI(title="Food label health", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="Food label health", version="1.1.0", lifespan=lifespan)
 
     @app.get("/api/health")
     def health(session: Db) -> dict[str, str]:
@@ -217,18 +259,20 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
     def categories(session: Db) -> list[str]:
         return list(session.scalars(select(Product.category).distinct().order_by(Product.category)))
 
-    @app.post("/api/labels")
-    def read_photo(photo: UploadFile, request: Request) -> LabelOut:
-        """Read a nutrition label from a photo. The photo is processed in memory and not kept."""
+    def open_photo(photo: UploadFile) -> np.ndarray:
         limit = settings.max_upload_mb * 1024 * 1024
         data = photo.file.read(limit + 1)
         if len(data) > limit:
             raise HTTPException(413, f"The photo is larger than {settings.max_upload_mb} MB.")
         try:
-            image = imaging.load(data)
+            return imaging.load(data)
         except imaging.BadImage as error:
             raise HTTPException(422, str(error)) from error
-        result = read_label(image, request.app.state.ocr)
+
+    @app.post("/api/labels")
+    def read_photo(photo: UploadFile, request: Request) -> LabelOut:
+        """Read a nutrition label from a photo. The photo is processed in memory and not kept."""
+        result = read_label(open_photo(photo), request.app.state.ocr)
         panel = result.panel
         if len(panel.values) < 2:
             raise HTTPException(422, "No nutrition table found. Fill the frame with the table and avoid glare.")
@@ -237,9 +281,47 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
             review=sorted(panel.review),
             warnings=panel.warnings,
             serving_size=result.reading.serving_size,
+            basis=result.basis,
             is_liquid=result.reading.is_liquid,
             ultra_processed=ultra_processed_probability(panel.values),
         )
+
+    @app.post("/api/ingredients")
+    def read_ingredient_photo(photo: UploadFile, request: Request) -> IngredientsText:
+        """Read all text on a photo of an ingredient list, so that a person can correct it."""
+        text = read_ingredients(open_photo(photo), request.app.state.ocr)[:20_000]
+        if not text.strip():
+            raise HTTPException(422, "No text found. Fill the frame with the ingredient list and avoid glare.")
+        return IngredientsText(text=text, list_found=ingredients.analyse(text).list_found)
+
+    @app.post("/api/ingredients/check")
+    def check_ingredients(body: IngredientsIn) -> IngredientsOut:
+        """Find allergens, sugars and additives. Nothing is stored. No answer means that a food is safe."""
+        allergies = frozenset(body.allergies)
+        report = ingredients.analyse(body.text, allergies, frozenset(body.conditions), body.goal)
+        tone, headline = ingredients.verdict(report, allergies)
+        return IngredientsOut(
+            tone=tone,
+            headline=headline,
+            caution=ingredients.CAUTION,
+            list_found=report.list_found,
+            allergens=[
+                AllergenOut(
+                    allergen=f.allergen, name=ingredients.NAMES[f.allergen], presence=f.presence,
+                    seen_as=f.seen_as, yours=f.allergen in allergies,
+                )
+                for f in report.allergens
+            ],
+            sugars=report.sugars,
+            additives=[AdditiveOut(code=a.code, name=a.name) for a in report.additives],
+            notes=[
+                ReasonOut(
+                    tone=n.tone, nutrient=None, text=n.text,
+                    source_name=ingredients.SOURCES[n.source][0], source_url=ingredients.SOURCES[n.source][1],
+                )
+                for n in report.notes
+            ],
+        )  # fmt: skip
 
     @app.post("/api/profiles", status_code=201)
     def create_profile(body: ProfileIn, session: Db) -> ProfileOut:

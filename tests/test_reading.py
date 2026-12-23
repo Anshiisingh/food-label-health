@@ -133,3 +133,43 @@ def test_upload_keeps_the_detail_the_second_pass_needs() -> None:
     buffer = io.BytesIO()
     Image.new("RGB", (4000, 3000)).save(buffer, "JPEG")
     assert load(buffer.getvalue()).shape == (3000, 4000, 3)
+
+
+def test_unlabelled_columns_are_told_apart_by_their_ratio() -> None:
+    """One column is a constant fraction of the other, and the serving size says which is which."""
+    lines = table(
+        [
+            ("Nutrition facts, serving size 30 g", "", ""),
+            ("Energy (kcal)", "144", "480"),
+            ("Protein (g)", "1.95", "6.5"),
+            ("Carbohydrate (g)", "19.5", "65"),
+            ("Total Fat (g)", "6.3", "21"),
+            ("Sodium (mg)", "90", "300"),
+        ]
+    )
+    result = interpret(lines)
+    assert result.panel.values == {n: PANEL[n] for n in result.panel.values}
+    assert len(result.panel.values) == 5
+    assert result.basis == "per_100"
+
+
+def test_one_column_per_serving_is_converted() -> None:
+    lines = table(
+        [
+            ("Nutrition, serving size 30 g", "Per serve"),
+            ("Energy (kcal)", "144"),
+            ("Protein (g)", "1.95"),
+            ("Carbohydrate (g)", "19.5"),
+            ("Total Fat (g)", "6.3"),
+        ]
+    )
+    result = interpret(lines)
+    assert result.panel.values["fat_g"] == pytest.approx(21)
+    assert result.basis == "from_serving"
+
+
+def test_a_column_without_a_heading_is_not_guessed() -> None:
+    lines = table(
+        [("Energy (kcal)", "144"), ("Protein (g)", "1.95"), ("Carbohydrate (g)", "19.5"), ("Total Fat (g)", "6.3")]
+    )
+    assert interpret(lines).basis == "unknown_basis"

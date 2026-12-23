@@ -11,6 +11,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Literal
 
 from .additives import (
     ADDITIVES,
@@ -41,6 +42,9 @@ class Allergen(StrEnum):
     CELERY = "celery"
     LUPIN = "lupin"
     MOLLUSCS = "molluscs"
+
+
+Tone = Literal["bad", "caution", "unknown", "none"]
 
 
 class Presence(StrEnum):
@@ -149,7 +153,7 @@ HIDDEN = set(_SUGARS) - {"sugar"}
 
 _CODE = r"\d{3,4}\s?[a-f]?(?![\d%])\s*(?:\([^()\d]{0,4}\))?"
 _CODES_RE = re.compile(
-    rf"\b(?:T?[I1l]?NS|IN5|IN(?=[\s-])|E|(?:colou?rs?|preservatives?|emulsifiers?|stabili[sz]ers?|thickeners?|regulators?|antioxidants?"
+    rf"\b(?:T?[I1l]?NS|IN5|IN(?=-)|E|(?:colou?rs?|preservatives?|emulsifiers?|stabili[sz]ers?|thickeners?|regulators?|antioxidants?"
     rf"|agents?|sweeteners?|enhancers?|improvers?|humectants?))\s*[-:.({{\[]*\s*"
     rf"({_CODE}(?:\s*(?:,|&|and|/|\+)\s*(?:T?[I1l]?NS|E)?[\s.-]*{_CODE})*)",
     re.I,
@@ -191,6 +195,11 @@ SOURCES = {
         "https://nutritionsource.hsph.harvard.edu/carbohydrates/added-sugar/",
     ),
     "trans": ("WHO, Healthy diet fact sheet", "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"),
+}
+
+NAMES = {allergen: allergen.value.replace("_", " ") for allergen in Allergen} | {
+    Allergen.GLUTEN: "wheat or gluten",
+    Allergen.SOY: "soya",
 }
 
 CAUTION = (
@@ -242,7 +251,7 @@ def _is_other_food(allergen: Allergen, word: str, before: str) -> bool:
         if word.startswith("butter"):
             return bool(_PLANT_BUTTER.search(before))
         return bool(_PLANT_MILK.search(before)) or bool(
-            re.search(r"\d\s*m[l1i]\W*(?:\w+\W+){0,2}$", before, re.I)  # "serve with 200 ml skimmed milk"
+            re.search(r"\d\s*m[l1i]?\b\W*(?:\w+\W+){0,2}$", before, re.I)  # "serve with 200 ml skimmed milk"
         )
     if allergen is Allergen.TREE_NUTS and word in {"nut", "nuts"}:
         return bool(_NOT_NUT.search(before))
@@ -361,6 +370,34 @@ def _leading_sugar(listed: str) -> bool:
     return any(p.search(item) for item in outer.split(",")[:2] for p in _SUGAR_RES.values())
 
 
+def verdict(report: IngredientReport, allergies: frozenset[Allergen]) -> tuple[Tone, str]:
+    """A tone and one sentence about the person's own allergies. It never says that a food is safe."""
+    if not allergies:
+        return "none", ""
+    mine: dict[Presence, list[str]] = {presence: [] for presence in Presence}
+    for finding in report.allergens:
+        if finding.allergen in allergies:
+            mine[finding.presence].append(NAMES[finding.allergen])
+    if mine[Presence.CONTAINS]:
+        others = mine[Presence.MAY_CONTAIN] + mine[Presence.POSSIBLE]
+        also = f" It may also contain {_and(others)}." if others else ""
+        return "bad", f"Do not eat this. It contains {_and(mine[Presence.CONTAINS])}.{also}"
+    if mine[Presence.MAY_CONTAIN]:
+        others = mine[Presence.MAY_CONTAIN] + mine[Presence.POSSIBLE]
+        return "bad", f"Avoid this. It may contain {_and(others)}."
+    if mine[Presence.POSSIBLE]:
+        return "caution", f"This may be made with {_and(mine[Presence.POSSIBLE])}. Ask the maker before you eat it."
+    names = _and([NAMES[a] for a in Allergen if a in allergies], "or")
+    return (
+        "unknown",
+        f"This text does not mention {names}. That does not prove there is none, so read the pack yourself.",
+    )
+
+
+def _and(names: list[str], word: str = "and") -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {word} {names[-1]}"
+
+
 def analyse(
     text: str,
     allergies: frozenset[Allergen] = frozenset(),
@@ -369,12 +406,11 @@ def analyse(
 ) -> IngredientReport:
     """Everything worth telling this person about an ingredient list."""
     listed = ingredient_list(text)
-    recipe = listed or text
     report = IngredientReport(
         allergens=find_allergens(text),
         sugars=find_sugars(listed),
         additives=find_additives(text),
-        list_found=recipe is listed and listed.count(",") >= 2,
+        list_found=listed.count(",") >= 2,
     )
     # The person's own allergies come first.
     report.allergens.sort(key=lambda f: f.allergen not in allergies)

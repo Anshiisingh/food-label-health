@@ -45,6 +45,18 @@ main { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); ga
 #warnings { margin: 10px 0 0; padding: 0; list-style: none; font-size: .88rem; }
 #warnings li { background: var(--check); color: var(--check-ink); padding: 6px 8px; margin-top: 6px; }
 
+#basis.ask { background: var(--check); color: var(--check-ink); }
+#serving-field { display: block; padding: 8px 0; border-bottom: 1px solid var(--ink); }
+#serving-field[hidden] { display: none; }
+#serving { width: 5.6em; font: inherit; text-align: right; color: inherit; background: var(--check); color: var(--check-ink); border: 0; padding: 4px 6px; }
+.ingredients { margin-top: 24px; }
+.ingredients > label { font-weight: 800; font-size: 1.1rem; }
+.ingredients .hint { margin: 2px 0 6px; }
+.ingredients textarea { width: 100%; font: inherit; font-size: .9rem; color: inherit; background: var(--card); border: 1px solid var(--soft); border-radius: 4px; padding: 8px 10px; resize: vertical; }
+.ingredients textarea:focus-visible, .file:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#ingredient-status { margin: 0 0 6px; font-size: .95rem; }
+
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
 #profile label { font-size: .9rem; font-weight: 600; }
 #profile input:not([type=checkbox]), #profile select { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; font: inherit; font-size: 1rem; font-weight: 400; color: inherit; background: var(--card); border: 1px solid var(--soft); border-radius: 4px; height: 42px; }
@@ -62,6 +74,16 @@ fieldset input { accent-color: var(--accent); width: 17px; height: 17px; vertica
 #error { color: var(--bad); margin: 10px 0 0; }
 
 #result:focus { outline: none; }
+.allergy { margin-top: 28px; padding: 14px 16px; border: 3px solid currentColor; border-radius: 4px; }
+.allergy h3 { font-size: 1.35rem; font-weight: 900; line-height: 1.2; margin: 0; }
+.allergy p { margin: 6px 0 0; color: var(--ink); }
+.allergy.bad { color: var(--bad); } .allergy.caution, .allergy.unknown { color: var(--caution); }
+.ingredient-result h4 { margin: 24px 0 6px; font-size: 1.05rem; }
+.ingredient-result p { margin: 0 0 8px; }
+.ingredient-result dl { margin: 0; }
+.ingredient-result dt { font-weight: 700; font-size: .93rem; }
+.ingredient-result dd { margin: 0 0 8px; }
+.ingredient-result small { color: var(--soft); }
 .verdict { margin-top: 28px; padding-top: 18px; border-top: 9px solid var(--ink); }
 .verdict h3 { font-size: 1.7rem; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; margin: 0; }
 .limit h3 { color: var(--bad); } .sometimes h3 { color: var(--caution); } .good_fit h3 { color: var(--good); }
