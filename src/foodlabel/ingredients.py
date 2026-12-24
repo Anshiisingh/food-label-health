@@ -251,7 +251,7 @@ def _is_other_food(allergen: Allergen, word: str, before: str) -> bool:
         if word.startswith("butter"):
             return bool(_PLANT_BUTTER.search(before))
         return bool(_PLANT_MILK.search(before)) or bool(
-            re.search(r"\d\s*m[l1i]?\b\W*(?:\w+\W+){0,2}$", before, re.I)  # "serve with 200 ml skimmed milk"
+            re.search(r"\d\s*m[l1i]?\b\W*(?:(?!contain)\w+\W+){0,2}$", before, re.I)  # "serve with 200 ml skimmed milk"
         )
     if allergen is Allergen.TREE_NUTS and word in {"nut", "nuts"}:
         return bool(_NOT_NUT.search(before))

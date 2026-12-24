@@ -114,9 +114,9 @@ _RULES = (
     NutrientRule(rf"{LOW}(?:sodium|salt)\b", "low sodium", "sodium_mg", 120, 120),
     NutrientRule(rf"{LOW}(?:calorie|energy|cal\b)", "low energy", "energy_kcal", 40, 20),
     NutrientRule(rf"{NO}calories?\b|\bcalorie\s*free\b", "calorie free", "energy_kcal", None, 4),
-    NutrientRule(rf"{HIGH}(?:dietary\s*)?fib(?:re|er)\b|\bfib(?:re|er)\s*rich\b", "high fibre", "fibre_g", 6, 3, True),
+    NutrientRule(rf"{HIGH}(?:dietary\s*)?fib(?:re|er)\b|\bfib(?:re|er)\s*rich\b(?!\s*in\b)", "high fibre", "fibre_g", 6, 3, True),
     NutrientRule(rf"{SOURCE}(?:dietary\s*)?fib(?:re|er)\b", "source of fibre", "fibre_g", 3, 1.5, True),
-    NutrientRule(rf"{HIGH}proteins?\b|\bprotein\s*rich\b", "high protein", "protein_g", 0.2 * PROTEIN_RDA, 0.1 * PROTEIN_RDA, True),
+    NutrientRule(rf"{HIGH}proteins?\b|\bprotein\s*rich\b(?!\s*in\b)", "high protein", "protein_g", 0.2 * PROTEIN_RDA, 0.1 * PROTEIN_RDA, True),
     NutrientRule(rf"{SOURCE}proteins?\b", "source of protein", "protein_g", 0.1 * PROTEIN_RDA, 0.05 * PROTEIN_RDA, True),
 )  # fmt: skip
 
@@ -313,7 +313,7 @@ def _no_added_sugar(front: str, pack: Pack) -> list[Claim]:
     refined_only = "refined" in words.lower() and "added sugar" not in words.lower()
     if sure:
         names = _and(list(dict.fromkeys(sure))[:3])
-        plain = [n for n in sure if classes(n) and "sugar" in (classes(n) or ())]
+        plain = [n for n in sure if "sugar" in (classes(n) or ()) and "unrefined" not in n]
         if refined_only and not plain:
             text = f"There is no refined sugar in the list, but {names} is sugar too."
             return [Claim(words, Status.FINE_PRINT, text, "no_sugar")]
@@ -426,11 +426,12 @@ def _share(words: str, food: str, wanted: frozenset[str], pack: Pack) -> Claim |
 
     places, inside = _places(pack, is_it)
     if not places:
-        flavour = any(re.search(_pattern_of(food), i.name, re.I) for i, _ in pack.foods)
+        named = [i.name for i, _ in pack.foods if re.search(_pattern_of(food), i.name, re.I)]
+        flavour = bool(named) and all(re.search(r"flavou?r", name, re.I) for name in named)
         text = (
             f"The list names only a flavour of {food}, not {food}."
             if flavour
-            else f"No {food} was found in the ingredient list. Check that the list was read in full."
+            else f"The ingredient list does not name {food}. Check that the list was read in full."
         )
         return Claim(words, Status.CONFLICT if flavour else Status.UNCLEAR, text, "percentage")
     printed = [pack.items[p].percent for p in places]
@@ -546,9 +547,22 @@ def _and(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
+def _all(front: str, pack: Pack) -> list[Claim]:
+    return _nutrients(front, pack) + _absences(front, pack) + _boasts(front, pack) + _pure(front, pack)
+
+
 def check_claims(front: str, pack: Pack) -> list[Claim]:
     """Every claim that was recognised in the text of the front, with the ones to look at first."""
-    front = re.sub(r"[ \t\n|*•]+", " ", front)
-    claims = _nutrients(front, pack) + _absences(front, pack) + _boasts(front, pack) + _pure(front, pack)
+    rows = re.sub(r"\s*\n\s*", " . ", re.sub(r"[ \t|*•]+", " ", front.strip()))
+    claims = _all(rows, pack)
+    # A claim may be printed over several rows, but words of two different claims can meet there too.
+    known = {claim.kind for claim in claims}
+    for claim in _all(re.sub(r"[\s|*•]+", " ", front), pack):
+        if claim.kind in known:
+            continue
+        if claim.status is Status.CONFLICT:
+            text = f"These words are on different lines, so check that they belong together. If so: {claim.text}"
+            claim = replace(claim, status=Status.UNCLEAR, text=text)
+        claims.append(claim)
     order = list(Status)
     return sorted(claims, key=lambda claim: order.index(claim.status))

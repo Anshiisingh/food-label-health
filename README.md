@@ -1,10 +1,10 @@
 # Food label health
 
-Take a photo of a food pack. The app reads the nutrition table and the ingredients, and tells you whether the food suits **you**, given your age, health conditions, allergies and goal. It links the source of each limit it uses.
+Take a photo of a food pack. The app reads the nutrition table and the ingredients, and tells you whether the food suits **you**, given your age, health conditions, allergies and goal. It also compares the claims on the front of the pack with what the back says. It links the source of each limit it uses.
 
 > **This is a rebuild.** I first made this project earlier and lost the code when I changed laptops. This repository is a fresh implementation of the same idea, so the commit dates are from the rebuild.
 
-![The app after checking a sachet of chocolate syrup for a person with diabetes and allergies to wheat and tree nuts](docs/app.png)
+![The app after checking a pack of oat cookies for a person with diabetes and a tree nut allergy](docs/app.png)
 
 ## What it does
 
@@ -14,6 +14,12 @@ Take a photo of a food pack. The app reads the nutrition table and the ingredien
 4. **Gives a verdict with reasons**, a largest sensible portion, and better products of the same kind from 2,338 Indian products stored in MySQL.
 5. **Checks the ingredients** for 14 allergens, including "may contain" lines and Indian names such as maida, khoya and til. It also lists the names that sugar hides behind and explains additive codes such as INS 211.
 6. **Estimates whether the food is ultra-processed** with a machine learning model trained on Open Food Facts.
+7. **Checks the front against the back.** Claims such as "high protein", "no added sugar" or "with almonds" are compared with the pack's own ingredients and numbers, using the FSSAI rules for India.
+8. **Points out what is easy to miss:** sugar split into several names so that none of them comes first, and a serving size much smaller than people eat.
+9. **Estimates how much of each ingredient is inside.** Packs rarely print this. The app works out a range for each ingredient from the order of the list, any printed percentages and the nutrition table.
+10. **Says what would make the food okay for you**, such as a smaller portion.
+
+![Claims on the front, things that are easy to miss, and the estimated amount of each ingredient](docs/front-and-back.png)
 
 The verdict itself uses published limits and plain arithmetic, not machine learning, so every reason can be traced.
 
@@ -65,6 +71,34 @@ Measured on 58 other photos, in the same way: the answer key was transcribed aft
 - An earlier version was tested on 59 other photos and found 49 of 55 and 28 of 35. Reading each photo again in enlarged parts fixed most of that.
 - Lists that were not in English and packs of soap were left out.
 
+### Amounts of ingredients
+
+Tested on 907 Indian packs from brands that were not used to build the method. Each of their 1,744 printed percentages was hidden in turn, and the app had to give a range for it from the rest of the pack.
+
+| Method | True amount inside the range | Middle range width |
+|---|---|---|
+| Order of the list only | 94.2% | 26 points |
+| **Order and nutrition table** | **90.8%** | **20 points** |
+
+- **The ranges are wide.** Only 31% are 10 points wide or less. Using the nutrition table makes them narrower but wrong a little more often: about 9 in 100 miss the true amount.
+- The packs are ones that print percentages, so other packs may behave differently.
+- The test was run again after one small fix that did not come from its results, and the numbers stayed the same.
+
+### Claims on the front
+
+Measured on 60 photos of the front of a pack. 36 of them had claims that the app knows, 75 in total.
+
+| | Result |
+|---|---|
+| Claims found | 40 of 75 (53%) |
+| Claims reported that were not there | 1 |
+| Photos with claims that were read fully right | 14 of 36 |
+
+- **It misses about half of the claims in a photo.** They are often small, curved, or in fancy lettering. The app asks you to add any that are missing.
+- An earlier version found 46 of 97 on 64 other photos, with 6 false ones. Those photos were then used to improve it. The 60-photo test was run again after one last change to how lines are joined, with the same result.
+- The answer key comes from the same AI vision model as above and has the same caveat.
+- The verdicts were compared by eye with the typed-in ingredients and numbers of 79 packs, some of which had been used to build the rules. The app questioned 6 of 172 claims outright, and the pack's own data supported each of the 6. This was a check, not a score.
+
 ### Ultra-processed food model
 
 Tested on 127,508 products from brands that were not in training.
@@ -109,7 +143,7 @@ ruff check . && mypy
 
 The tests include one that sends a real photo through the real OCR models and the API, and property-based tests, such as "eating more never improves the verdict".
 
-To repeat the measurements: `pip install -e ".[eval]"`, install Tesseract, then run `python eval/build_dataset.py` (downloads the photos) and `python eval/run_eval.py`. The top of `eval/eval_ingredients.py` has the commands for the ingredient test.
+To repeat the measurements: `pip install -e ".[eval]"`, install Tesseract, then run `python eval/build_dataset.py` (downloads the photos) and `python eval/run_eval.py`. The top of `eval/eval_ingredients.py`, `eval/eval_amounts.py` and `eval/eval_claims.py` has the commands for the other tests.
 
 ## API
 
@@ -118,6 +152,8 @@ To repeat the measurements: `pip install -e ".[eval]"`, install Tesseract, then 
 | `POST /api/labels` | Photo in, nutrition values out |
 | `POST /api/ingredients` | Photo in, text of the ingredient list out |
 | `POST /api/ingredients/check` | Ingredient text and allergies in, warnings out |
+| `POST /api/front` | Photo of the front in, its text out |
+| `POST /api/pack` | Front text, ingredients and values in; checked claims, things easy to miss and ingredient amounts out |
 | `POST /api/advice` | Values and a profile in, advice out |
 | `POST /api/profiles` | Save a profile |
 | `GET`, `PUT`, `DELETE /api/profiles/{id}` | Read, change or delete it, with its history |
@@ -127,16 +163,27 @@ To repeat the measurements: `pip install -e ".[eval]"`, install Tesseract, then 
 
 - This is general guidance for adults, **not medical advice**. It does not cover children, pregnancy or medicines. No dietitian has reviewed the rules.
 - **The allergy check misses things.** Always read the pack yourself.
+- A claim check compares the pack with itself. It cannot tell whether the pack is telling the truth, and it does not decide whether a maker broke the law.
+- Ingredient amounts are estimates, not measurements. They are never used for the allergy check.
 - It reads labels and ingredients printed in English.
 - There are no accounts. A saved profile is protected only by its random id, so add authentication before putting this on the public internet. Photos are never stored.
 
 [How it works](docs/how-it-works.md) explains the design and the choices behind it.
 
+## Similar projects
+
+- [Unpackt](https://github.com/agneshmp07/unpackt) and [claimcheck](https://github.com/nandanisolankicosylab/claimcheck) also check food claims. [ClaimCheck extension](https://github.com/AnirudhKaushik0211/ClaimCheck-extension) does it in the browser.
+- [recipe-estimator](https://github.com/openfoodfacts/recipe-estimator) from Open Food Facts gives one estimate for each ingredient amount. [This post](https://tomerv.github.io/posts/food-ingredients) gets ranges from the order of the list.
+
+This project gives a range rather than one number, narrows it with the nutrition table, measures how often the range is wrong, and uses it when checking claims. No code was copied from these projects.
+
 ## Sources and licences
 
 - Code: [MIT](LICENSE).
 - Product data (`src/foodlabel/data/catalogue.csv`, `eval/labels.jsonl`) and the data behind the model: © [Open Food Facts](https://world.openfoodfacts.org) contributors, [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
-- Sample photo (`src/foodlabel/static/sample.jpg`, [product 8901262220552](https://world.openfoodfacts.org/product/8901262220552)) and the photo in the screenshot ([product 8901071732857](https://world.openfoodfacts.org/product/8901071732857)): Open Food Facts contributors, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Product names and packaging belong to their owners.
+- Sample photo (`src/foodlabel/static/sample.jpg`, [product 8901262220552](https://world.openfoodfacts.org/product/8901262220552)) and the photos in the screenshots ([product 8909081000843](https://world.openfoodfacts.org/product/8909081000843)): Open Food Facts contributors, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Product names and packaging belong to their owners.
+- What each ingredient is made of: ranges worked out from the [Ciqual 2025](https://ciqual.anses.fr/) food composition table, © ANSES.
+- Claim rules: FSSAI Advertising and Claims Regulations, 2018, and Labelling and Display Regulations, 2020. Links are in [`claims.py`](src/foodlabel/claims.py). Usual serving sizes: US FDA, linked in [`tricks.py`](src/foodlabel/tricks.py).
 - OCR: PP-OCR models from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), run through [RapidOCR](https://github.com/RapidAI/RapidOCR) (both Apache 2.0).
 - Health limits: WHO, UK Department of Health, American Heart Association, American Diabetes Association, KDIGO and ICMR-NIN. Links are in [`advice.py`](src/foodlabel/advice.py).
 - Allergens, sweeteners, colours and phosphates: FSSAI, WHO, UK government, National Kidney Foundation and Harvard T.H. Chan School of Public Health. Links are in [`ingredients.py`](src/foodlabel/ingredients.py).

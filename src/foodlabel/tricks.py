@@ -48,6 +48,8 @@ def split_sugar(recipe: Recipe | None) -> Trick | None:
     weights[0] = -1.0
     least, _ = recipe.extremes(weights)
     low, high = recipe.together(sugars)
+    printed = sum(recipe.items[i].percent or 0.0 for i in sugars)  # exact, unlike the estimates
+    low, high = max(low, printed), max(high, printed)
     listed = f"{', '.join(names[:-1])} and {names[-1]}"
     amount = f"Together they are about {low:.0f}% to {high:.0f}% of the food"
     if least > 0:

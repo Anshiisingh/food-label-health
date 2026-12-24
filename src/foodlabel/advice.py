@@ -308,7 +308,9 @@ def advise(
     reasons.sort(key=lambda r: order[r.tone])
     # Portions of 500 g and more are not worth warning about, and near-zero amounts would allow any portion.
     portion_cap = min(largest, default=500.0)
-    max_portion = max(5.0, 5.0 * round(portion_cap / 5)) if portion_cap < 497.5 else None
+    # Rounded down, so that the portion that is suggested stays within the limits.
+    rounded = 5.0 * (portion_cap // 5) if portion_cap >= 5 else max(1.0, portion_cap // 1)
+    max_portion = rounded if portion_cap < 500 else None
     return Advice(
         verdict, headline, reasons, levels, shares, portion_g,
         max_portion, budget, [text for _, text in sorted(needed, reverse=True)], round(score, 4),

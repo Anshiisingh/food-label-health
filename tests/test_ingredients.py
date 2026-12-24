@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from foodlabel.advice import Condition, Goal
@@ -68,6 +68,7 @@ def test_allergen_wording(text: str, expected: dict[str, str]) -> None:
     assert found(text) == expected
 
 
+@example("milk", "200 M", "")
 @given(st.sampled_from(["milk", "peanut", "sesame", "wheat"]), st.text(max_size=60), st.text(max_size=60))
 def test_a_plainly_printed_allergen_is_always_reported(word: str, before: str, after: str) -> None:
     allergen = {"wheat": "gluten"}.get(word, word)

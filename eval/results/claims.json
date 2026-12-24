@@ -1,240 +1,197 @@
 {
-  "photos": 64,
-  "photos_with_claims": 43,
-  "claims": 97,
-  "found": 46,
-  "found_but_not_there": 6,
-  "photos_fully_right": 17,
-  "most_missed": {
-    "no preservatives": 9,
-    "free from trans fat": 6,
-    "high fibre": 5,
-    "natural": 3,
-    "whole grain": 3,
-    "no added sugar": 3
+  "round_2": {
+    "photos": 60,
+    "photos_with_claims": 36,
+    "claims": 75,
+    "found": 40,
+    "found_but_not_there": 1,
+    "photos_fully_right": 14,
+    "most_missed": {
+      "free from trans fat": 4,
+      "source of protein": 3,
+      "no preservatives": 3,
+      "whole grain": 3,
+      "no added sugar": 2,
+      "no artificial flavours": 2
+    },
+    "details": [
+      {
+        "code": "8901725111670",
+        "missed": [
+          "source of protein"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8908001658591",
+        "missed": [
+          "fruit"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906156489565",
+        "missed": [
+          "no preservatives"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901262202299",
+        "missed": [
+          "high protein",
+          "low fat",
+          "no added sugar"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901088081344",
+        "missed": [
+          "jaggery"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906033741441",
+        "missed": [
+          "whole grain"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8908001032124",
+        "missed": [
+          "whole grain"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901512932402",
+        "missed": [
+          "multigrain"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901088129824",
+        "missed": [
+          "source of protein",
+          "whole grain"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906143891562",
+        "missed": [
+          "no preservatives"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8904335604150",
+        "missed": [
+          "millets",
+          "oats"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901512924001",
+        "missed": [
+          "no added colours"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906069400015",
+        "missed": [
+          "no artificial colours",
+          "no artificial flavours"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901499010513",
+        "missed": [
+          "nuts",
+          "seeds"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901058904697",
+        "missed": [
+          "source of fibre",
+          "source of protein"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906009532158",
+        "missed": [
+          "no added sugar"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906143891654",
+        "missed": [
+          "dates",
+          "milk",
+          "no artificial flavours",
+          "no preservatives"
+        ],
+        "extra": [
+          "source of protein"
+        ]
+      },
+      {
+        "code": "8901127034270",
+        "missed": [
+          "free from trans fat",
+          "gluten free"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8908006646715",
+        "missed": [
+          "free from trans fat"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906135191465",
+        "missed": [
+          "fat free",
+          "gluten free",
+          "sugar free"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8901063325609",
+        "missed": [
+          "free from trans fat"
+        ],
+        "extra": []
+      },
+      {
+        "code": "8906160650708",
+        "missed": [
+          "free from trans fat"
+        ],
+        "extra": []
+      }
+    ]
   },
-  "details": [
-    {
-      "code": "8908027388038",
-      "missed": [
-        "natural",
-        "source of protein"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906032018506",
-      "missed": [
-        "free from trans fat",
-        "milk",
-        "whole grain"
-      ],
-      "extra": [
-        "fat free"
-      ]
-    },
-    {
-      "code": "8908019140019",
-      "missed": [
-        "no added sugar"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8904335604518",
-      "missed": [
-        "no added sugar"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906059639494",
-      "missed": [
-        "no preservatives"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8901071302036",
-      "missed": [
-        "cocoa",
-        "gluten free",
-        "no preservatives"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8902710503043",
-      "missed": [
-        "almonds",
-        "fruit",
-        "high fibre",
-        "oats"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906006784079",
-      "missed": [],
-      "extra": [
-        "fruit"
-      ]
-    },
-    {
-      "code": "8904132912847",
-      "missed": [
-        "source of protein"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8908002507409",
-      "missed": [
-        "high fibre"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8901063093522",
-      "missed": [
-        "free from trans fat"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8904063237255",
-      "missed": [
-        "natural",
-        "no preservatives"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8908009450005",
-      "missed": [
-        "free from trans fat",
-        "high fibre",
-        "low energy"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906095290390",
-      "missed": [
-        "natural",
-        "no palm oil",
-        "no preservatives"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8901071359023",
-      "missed": [
-        "gluten free",
-        "no preservatives"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8909081000843",
-      "missed": [
-        "high fibre"
-      ],
-      "extra": [
-        "jaggery",
-        "oats",
-        "source of fibre"
-      ]
-    },
-    {
-      "code": "8908009059574",
-      "missed": [
-        "no added colours",
-        "no maida",
-        "no preservatives"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8908014814120",
-      "missed": [
-        "free from trans fat"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8904057302648",
-      "missed": [
-        "no maida",
-        "no palm oil"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906153884509",
-      "missed": [
-        "no preservatives",
-        "sugar free"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8908005144335",
-      "missed": [
-        "high fibre",
-        "whole grain"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8901030900297",
-      "missed": [
-        "no preservatives",
-        "vegetables"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906113490795",
-      "missed": [
-        "high protein",
-        "no added sugar",
-        "no palm oil",
-        "whole grain"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906033745050",
-      "missed": [
-        "free from trans fat"
-      ],
-      "extra": [
-        "butter"
-      ]
-    },
-    {
-      "code": "8901499008169",
-      "missed": [
-        "multigrain",
-        "no maida"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8906032018810",
-      "missed": [
-        "free from trans fat"
-      ],
-      "extra": []
-    },
-    {
-      "code": "8904063230959",
-      "missed": [
-        "no added colours",
-        "no preservatives"
-      ],
-      "extra": []
-    }
-  ]
+  "round_1_before_the_reading_was_improved": {
+    "photos": 64,
+    "photos_with_claims": 43,
+    "claims": 97,
+    "found": 46,
+    "found_but_not_there": 6,
+    "photos_fully_right": 17
+  }
 }

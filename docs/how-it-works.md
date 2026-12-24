@@ -37,6 +37,36 @@ photo -> OCR of the whole photo + four enlarged parts -> merge -> paragraphs in 
 
 **The two kinds of mistake are not equal.** A false alarm costs a look at the pack. A miss can put someone in hospital. So doubtful cases warn, and the app never says "safe" or "free from". A property-based test checks that on random text.
 
+## How much of each ingredient
+
+**The question.** A pack says "wheat flour, sugar, palm oil, almonds (5%)". How much sugar is that? The pack does not say, but it leaves clues.
+
+**The clues (`amounts.py`).** Give each ingredient an unknown share, then write down what must be true:
+
+1. The shares add up to 100%.
+2. Each ingredient weighs at least as much as the next one, because the law asks for that order.
+3. A printed percentage fixes that share, give or take rounding and water lost in baking.
+4. The nutrients of the ingredients must add up to the nutrition table. Palm oil is nearly all fat, so 20 g of fat per 100 g leaves room for only so much palm oil. What each ingredient can contain comes from a food composition table, as a range (`composition.csv`, made by `eval/build_composition.py`).
+5. Water can leave during baking, so the finished food may weigh less than what went in.
+
+All of these are straight-line rules, so this is a *linear program*. For each ingredient the solver is asked twice: what is the smallest share that breaks no rule, and what is the largest? Those two answers are the range.
+
+**Why a range and not one number?** Many recipes fit the same pack. One number would look exact and hide that.
+
+**When nothing fits,** for example because a value was misread, the nutrition table is left out and only the order and printed percentages are used. If those do not fit either, no amounts are shown.
+
+**How it was tested.** Some packs print real percentages. Hiding one and checking whether it lands inside the range gives an honest score. Brands were split in advance, 60% to build with and 40% to test on.
+
+## Front against back
+
+**Claims (`claims.py`).** Each claim gets one of four answers: *matches*, *read the back* (not untrue, but the back tells more), *does not match*, or *cannot tell*. "High protein" is compared with the FSSAI limit and the nutrition table. "No palm oil" is looked up in the ingredient list. "With almonds" uses the printed percentage, or the range from the section above.
+
+**Accusing a pack wrongly is the worst mistake here,** so doubt always gives *cannot tell*. If the nutrition table and the ingredient list do not fit together, one was probably misread, and the app does not say *does not match* on the strength of the table. The same goes for words that are only found by joining different lines. "Gluten free" is never confirmed, because the app must not tell anyone that a food is safe for an allergy.
+
+**Tricks (`tricks.py`).** If sugar comes in under several names, each can sit low in the list. The same linear program answers whether all of them *together* must weigh more than the first ingredient. If that holds for every recipe that fits, the app says so. A serving far below the amount people usually eat is pointed out too.
+
+**Reading a front (`reader.py`).** Fronts are harder than tables: big letters, curves, and badges with words stacked on top of each other. The photo is read in several enlarged parts, and stacked words are grouped into one badge, so "Source of Protein" beside "Rich in Fibre" does not become "Protein Rich".
+
 ## From numbers to advice
 
 `advice.py` turns a profile into daily limits:
@@ -50,6 +80,8 @@ photo -> OCR of the whole photo + four enlarged parts -> merge -> paragraphs in 
 | Protein | no limit | Kidney disease: at most 0.8 g per kg. Building muscle: aim for 1.6 g per kg |
 
 A portion that uses 30% or more of a limit is "high". From 15% it is "watch". These two cut-offs, the 20% used for the suggested portion, and the energy changes for each goal are design choices of this project. The limits come from the linked sources.
+
+**"What would make this okay?"** The answer is the largest portion that stays within a fifth of every daily limit, rounded down to 5 g. Rounding down matters, because a portion rounded up could go over the limit it is meant to respect.
 
 ## The machine learning part
 

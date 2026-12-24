@@ -110,10 +110,10 @@ _CLASSES: tuple[tuple[str, str], ...] = (
     ("onion", r"onions?"),
     ("garlic", r"garlic"),
     ("ginger", r"ginger"),
+    ("seeds", r"(?:sunflower|pumpkin|flax|chia|melon|watermelon)\s*seeds?|flaxseeds?|alsi|magaz"),
     ("vegetables", r"(?:mixed\s*)?vegetables?|carrots?|spinach|beetroot|beans|cabbage|capsicum|mushrooms?|mint\s*leaves|green\s*chill?i(?:es)?|pumpkin"),
     ("sesame", r"sesame(?:\s*seeds?)?|\btil\b|gingelly"),
     ("mustard seed", r"mustard(?:\s*seeds?)?"),
-    ("seeds", r"(?:sunflower|pumpkin|flax|chia|melon|watermelon)\s*seeds?|flaxseeds?|alsi|magaz"),
     ("spices", r"(?:(?:mixed|ground)\s*)?spices?(?:\s*(?:and|&)?\s*condiments?)?|condiments?|masala|(?:red\s*)?chill?i(?:es)?|cumin|coriander|turmeric|haldi|(?:black|white|long)?\s*pepper|cardamom|cinnamon|cloves?|nutmeg|mace"
      r"|fennel|fenugreek|ajwain|carom|aniseed|star\s*anise|bay\s*lea(?:f|ves)|cassia|caraway|saffron|paprika|curry|nigella|kalonji|dill"),
     ("herbs", r"herbs?|oregano|basil|parsley|kasuri\s*methi|rosemary|thyme|curry\s*leaves|mint"),

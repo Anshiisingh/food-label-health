@@ -103,9 +103,8 @@ def test_every_claim_has_a_source_and_the_portion_is_safe(
 ) -> None:
     result = advise(panel, who, portion)
     assert all(r.source in SOURCES for r in result.reasons if r.tone in ("bad", "caution", "good"))
-    if result.max_portion_g and result.max_portion_g > 5:
-        # The suggested portion is rounded to 5 g, so allow for that.
-        smaller = advise(panel, who, result.max_portion_g - 2.5)
+    if result.max_portion_g and result.max_portion_g > 1:
+        smaller = advise(panel, who, result.max_portion_g)
         assert max(smaller.shares.values()) <= 0.2 + 1e-3
 
 
@@ -124,3 +123,11 @@ def test_processing_model() -> None:
     assert biscuit is not None and lentils is not None
     assert biscuit > 0.8 > 0.3 > lentils
     assert ultra_processed_probability({"energy_kcal": 100}) is None
+
+
+def test_what_would_make_it_okay_is_enough() -> None:
+    panel = {"added_sugars_g": 40.0, "sodium_mg": 1500.0, "saturated_fat_g": 1.0}
+    result = advise(panel, ANYONE, 50)
+    assert [text.split(":")[0] for text in result.needed] == ["added sugar", "sodium"]
+    assert all("at most" in text for text in result.needed)
+    assert advise({"added_sugars_g": 2.0, "sodium_mg": 50.0}, ANYONE, 30).needed == []

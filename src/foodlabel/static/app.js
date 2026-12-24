@@ -23,10 +23,16 @@ const PRESENCE = { contains: "contains", may_contain: "may contain", possible: "
 const VERDICTS = {
   good_fit: "good fit", sometimes: "now and then", limit: "keep small or rare", not_enough_information: "not enough information",
 };
+const CLAIMS = {
+  conflict: ["bad", "Does not match."], fine_print: ["caution", "Read the back."],
+  fits: ["good", "Matches."], unclear: ["info", "Can't tell."],
+};
 const $ = (id) => document.getElementById(id);
 let photoCount = 0;
 let ingredientCount = 0;
+let frontCount = 0;
 let ingredientsAreOld = false; // true once the text belongs to a food that was already checked
+let frontIsOld = false;
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -77,6 +83,10 @@ async function readPhoto(file) {
   ingredientCount += 1;
   if (ingredientsAreOld) $("ingredients").value = "";
   ingredientsAreOld = false;
+  $("front-status").textContent = "";
+  frontCount += 1;
+  if (frontIsOld) $("front").value = "";
+  frontIsOld = false;
   $("status").textContent = "Reading the label. This takes a few seconds.";
   $("result").replaceChildren();
   $("error").textContent = "";
@@ -140,6 +150,31 @@ $("ingredient-photo").addEventListener("change", (event) => {
   event.target.value = "";
 });
 $("ingredients").addEventListener("input", () => { ingredientsAreOld = false; });
+
+async function readFront(file) {
+  const mine = ++frontCount;
+  $("front-status").textContent = "Reading the front. This can take 20 seconds.";
+  $("front").value = "";
+  $("go").disabled = true;
+  const form = new FormData();
+  form.append("photo", file);
+  try {
+    const found = await call("/api/front", { method: "POST", body: form });
+    if (mine !== frontCount) return;
+    $("front").value = found.text;
+    frontIsOld = false;
+    $("front-status").textContent = "Compare this text with the pack and add any claim that is missing.";
+  } catch (error) {
+    if (mine === frontCount) $("front-status").textContent = error.message;
+  } finally {
+    if (mine === frontCount) $("go").disabled = false;
+  }
+}
+$("front-photo").addEventListener("change", (event) => {
+  if (event.target.files[0]) readFront(event.target.files[0]);
+  event.target.value = "";
+});
+$("front").addEventListener("input", () => { frontIsOld = false; });
 
 $("photo").addEventListener("change", (event) => {
   if (event.target.files[0]) readPhoto(event.target.files[0]);
@@ -219,8 +254,14 @@ function adviceBox(advice, portion, unit, hasAllergies) {
   // A good verdict must not read as if the allergies were fine too.
   const title = hasAllergies ? `Nutrition only: ${advice.headline[0].toLowerCase()}${advice.headline.slice(1)}` : advice.headline;
   const box = el("div", { className: `verdict ${advice.verdict}` }, el("h3", { textContent: title }));
-  if (advice.max_portion_g) {
-    box.append(el("p", { textContent: `To stay under a fifth of every daily limit, keep it to about ${advice.max_portion_g} ${unit}.` }));
+  if (advice.max_portion_g || advice.needed.length) {
+    const ways = el("ul", {});
+    if (advice.max_portion_g) ways.append(el("li", {}, "Have about ", el("strong", { textContent: `${advice.max_portion_g} ${unit}` }), " or less at a time."));
+    if (advice.needed.length) {
+      ways.append(el("li", {}, `Or have ${portion} ${unit} of a similar food with `, el("strong", { textContent: list(advice.needed) }), "."));
+    }
+    box.append(el("div", { className: "okay" }, el("h4", { textContent: "What would make this okay?" }), ways,
+      el("small", { textContent: "Okay here means at most a fifth of each of your daily limits." })));
   }
   const bars = el("div", { className: "bars" },
     el("p", { textContent: `Share of your daily limits in ${portion} ${unit}:` }));
@@ -237,11 +278,50 @@ function adviceBox(advice, portion, unit, hasAllergies) {
   box.append(el("ul", { className: "reasons" }, ...reasonItems(advice.reasons)));
   if (advice.alternatives.length) {
     box.append(el("div", { className: "better" },
-      el("h4", { textContent: "Similar products that suit you better" }),
+      el("h4", { textContent: "Similar products with better numbers" }),
       el("ul", {}, ...advice.alternatives.map((item) => el("li", {},
         el("strong", { textContent: item.name }), ` ${item.brand}`, el("br"),
         el("small", { textContent: item.better.join(", ") + (item.verdict === "limit" ? ". Still one to keep small or rare." : "") })))),
-      el("small", { textContent: "From Open Food Facts, entered by volunteers. Check the pack." })));
+      el("small", { textContent: (hasAllergies ? "Their ingredients were not checked for your allergies. " : "") + "From Open Food Facts, entered by volunteers. Check the pack." })));
+  }
+  return box;
+}
+
+function source(item) {
+  return item.source_url
+    ? el("a", { href: item.source_url, target: "_blank", rel: "noreferrer", textContent: "Rule", title: item.source_name }) : "";
+}
+
+function packBox(pack, hasFront) {
+  if (!pack || !(hasFront || pack.tricks.length || pack.amounts.length)) return "";
+  const box = el("section", { className: "pack" }, el("h3", { textContent: "Front and back compared" }));
+  if (hasFront) {
+    box.append(el("h4", { textContent: "Claims on the front" }));
+    box.append(pack.claims.length
+      ? el("ul", { className: "reasons" }, ...pack.claims.map((claim) => el("li", { className: CLAIMS[claim.status][0] },
+        el("q", { textContent: claim.words }), " ", el("span", { className: "tag", textContent: CLAIMS[claim.status][1] }),
+        ` ${claim.text} `, source(claim))))
+      : el("p", { textContent: "No claim that can be checked was found in this text." }));
+  }
+  if (pack.tricks.length) {
+    box.append(el("h4", { textContent: "Easy to miss" }), el("ul", { className: "reasons" }, ...reasonItems(pack.tricks)));
+  }
+  const amounts = pack.amounts.filter((item) => item.high >= 1).slice(0, 8);
+  if (amounts.length) {
+    const bars = el("div", { className: "bars" });
+    for (const item of amounts) {
+      const [low, high] = [item.low, item.high].map((n) => (n < 1 && n > 0 ? "under 1" : String(Math.round(n))));
+      const fill = el("div", { className: `fill range${item.printed ? " printed" : ""}` });
+      fill.style.marginLeft = `${item.low}%`;
+      fill.style.width = `${Math.max(1, item.high - item.low)}%`;
+      bars.append(el("div", { className: "bar amount" }, el("span", { textContent: item.name }),
+        el("div", { className: "track" }, fill), el("b", { textContent: item.printed ? `${item.high}%` : low === high ? `${high}%` : `${low} to ${high}%` })));
+    }
+    box.append(el("h4", { textContent: "How much of each ingredient" }), bars, el("small", {
+      textContent: "Thin marks are percentages printed on the pack. Bars are estimated ranges, not exact amounts. They come from the order of the list, the percentages on the pack" +
+        (pack.used_nutrition ? " and the nutrition table." : ". The nutrition table was not used, because it is missing or does not go with this list.") +
+        " In a test on 907 packs, 9 of 100 hidden amounts were outside their range.",
+    }));
   }
   return box;
 }
@@ -308,9 +388,10 @@ $("profile").addEventListener("submit", async (event) => {
   const values = {};
   for (const [key] of ROWS) if ($(key).value !== "") values[key] = Number($(key).value);
   const text = $("ingredients").value.trim();
+  const front = $("front").value.trim();
   const hasValues = Object.keys(values).length > 0;
-  if (!hasValues && !text) {
-    $("error").textContent = "Add a label photo, or type in a value or the ingredients first.";
+  if (!hasValues && !text && !front) {
+    $("error").textContent = "Add a label photo, or type in a value, the ingredients or a claim first.";
     return;
   }
   if (hasValues && !$("basis").value) {
@@ -339,11 +420,17 @@ $("profile").addEventListener("submit", async (event) => {
     const found = text ? await sendJson("POST", "/api/ingredients/check", { text, allergies, conditions, goal }) : null;
     // Show allergies even if the second request fails.
     showResult(showIngredients(found, allergies));
+    const pack = text || front ? await sendJson("POST", "/api/pack", {
+      front, ingredients: text, values, is_liquid: body.is_liquid, category: body.category,
+      serving_size: Number($("serving").value) > 0 ? Number($("serving").value) : null,
+    }) : null;
+    showResult(showIngredients(found, allergies), packBox(pack, front !== ""));
     ingredientsAreOld = true;
+    frontIsOld = true;
     if (hasValues) {
       const advice = await sendJson("POST", "/api/advice", { ...body, ...who });
       showWarnings(advice.warnings);
-      showResult(showIngredients(found, allergies), adviceBox(advice, portion, unit, allergies.length > 0));
+      showResult(showIngredients(found, allergies), adviceBox(advice, portion, unit, allergies.length > 0), packBox(pack, front !== ""));
     }
     if (id) await showHistory(id);
   } catch (error) {

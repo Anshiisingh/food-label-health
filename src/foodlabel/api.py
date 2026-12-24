@@ -240,9 +240,18 @@ COMPARED = {
 
 
 def find_alternatives(
-    session: Session, body: AdviceIn, profile: Profile, current: Advice, limit: int = 3
+    session: Session,
+    body: AdviceIn,
+    profile: Profile,
+    current: Advice,
+    allergies: frozenset[Allergen] = frozenset(),
+    limit: int = 3,
 ) -> list[Alternative]:
-    """Products of the same kind that suit this person better, judged by the same rules."""
+    """Products of the same kind with better numbers for this person, judged by the same rules.
+
+    The catalogue has no ingredient lists. A name that gives away an allergen is left out, and the page
+    says that the rest was not checked.
+    """
     if not body.category:
         return []
     mine = body.values.known()
@@ -267,6 +276,8 @@ def find_alternatives(
     for _, product, result, better in ranked:
         if product.name.lower() == body.name.strip().lower() or any(a.brand == product.brand for a in chosen):
             continue  # one per brand, so the list offers a real choice
+        if allergies & {found.allergen for found in ingredients.analyse(f"Contains {product.name}").allergens}:
+            continue
         chosen.append(
             Alternative(
                 code=product.code, name=product.name, brand=product.brand, verdict=result.verdict, better=better
@@ -397,7 +408,12 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
                 if t
             ],
             amounts=[
-                AmountOut(name=a.name, low=round(a.low, 1), high=round(a.high, 1), printed=a.printed) for a in amounts
+                AmountOut(
+                    name=a.name, printed=a.printed,
+                    low=round(a.low if item.percent is None else item.percent, 1),
+                    high=round(a.high if item.percent is None else item.percent, 1),
+                )
+                for a, item in zip(amounts, items, strict=False)
             ],
             used_nutrition=used,
         )  # fmt: skip
@@ -447,13 +463,14 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
         """Judge a food for one person. Saved to the history only when a profile_id is sent."""
         if body.profile_id is not None:
             stored: dict[str, Any] = _profile_row(session, body.profile_id).data
-            profile = ProfileIn(**stored).to_profile()
+            chosen = ProfileIn(**stored)
         else:
             assert body.profile is not None
-            profile = body.profile.to_profile()
+            chosen = body.profile
+        profile = chosen.to_profile()
         values = body.values.known()
         result = advise(values, profile, body.portion_g, body.is_liquid, ultra_processed_probability(values))
-        alternatives = find_alternatives(session, body, profile, result)
+        alternatives = find_alternatives(session, body, profile, result, frozenset(chosen.allergies))
         if body.profile_id is not None:
             session.add(
                 Scan(

@@ -104,7 +104,7 @@ def read_ingredients(image: np.ndarray, engine: Engine) -> str:
 
 def _look_closely(image: np.ndarray, engine: Engine) -> list[Line]:
     small, scale = _shrink(image)
-    lines = engine.read(small)
+    lines = list(engine.read(small))
     height, width = image.shape[:2]
     part_h, part_w = max(int(height * 0.58), 1), max(int(width * 0.58), 1)
     factor = min(MAX_ENLARGEMENT, FIRST_PASS_SIDE / max(part_h, part_w))

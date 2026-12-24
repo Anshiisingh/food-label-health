@@ -10,7 +10,7 @@
 <body>
 <header>
   <h1>Is this food a good fit for you?</h1>
-  <p>Take a photo of the nutrition table on the pack. You get advice based on your own daily limits, with the source of every number. Add the ingredient list to be warned about allergens, hidden sugars and additives.</p>
+  <p>Take a photo of the nutrition table on the pack. You get advice based on your own daily limits, with the source of every number. Add the ingredient list to be warned about allergens, hidden sugars and additives. Add the front of the pack to see if its claims match the back.</p>
 </header>
 
 <main>
@@ -36,6 +36,13 @@
       <p class="hint"><label class="link file"><input type="file" id="ingredient-photo" accept="image/*">Read them from a photo</label> or type them in. Include the lines that start with “Contains” and “May contain”.</p>
       <p id="ingredient-status" role="status"></p>
       <textarea id="ingredients" rows="7" maxlength="20000" spellcheck="false"></textarea>
+    </div>
+
+    <div class="ingredients">
+      <label for="front">Claims on the front</label>
+      <p class="hint"><label class="link file"><input type="file" id="front-photo" accept="image/*">Read them from a photo</label> or type them in, such as “High fibre” or “No added sugar”. Small print on photos is often missed.</p>
+      <p id="front-status" role="status"></p>
+      <textarea id="front" rows="4" maxlength="5000" spellcheck="false"></textarea>
     </div>
   </section>
 
@@ -79,8 +86,8 @@
 </main>
 
 <footer>
-  <p>General guidance for adults, not medical advice. It does not cover pregnancy or medicines. The allergy check can miss things, so always read the pack. If you have a health condition, follow your doctor or dietitian. Photos are read in memory and never stored. Your profile is stored only if you choose to save it.</p>
-  <p>Product data from <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL). <a href="/docs">API documentation</a></p>
+  <p>General guidance for adults, not medical advice. It does not cover pregnancy or medicines. The allergy check can miss things, so always read the pack. Claims are compared only with what the pack itself says, and amounts marked as estimates can be wrong. If you have a health condition, follow your doctor or dietitian. Photos are read in memory and never stored. Your profile is stored only if you choose to save it.</p>
+  <p>Product data from <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL). Nutrient ranges of ingredients from <a href="https://ciqual.anses.fr">Ciqual 2025</a>, © ANSES. <a href="/docs">API documentation</a></p>
 </footer>
 <script src="/static/app.js"></script>
 </body>

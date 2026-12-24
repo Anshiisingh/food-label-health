@@ -1,64 +1,124 @@
-{"code": "8908008674808", "front": true, "claims": []}
-{"code": "8905950001256", "front": false, "claims": []}
-{"code": "8906082572072", "front": true, "claims": ["gluten free"]}
-{"code": "8908027388038", "front": true, "claims": ["source of protein", "high protein", "natural", "whole grain"]}
-{"code": "8901030530333", "front": true, "claims": ["vegetables", "no preservatives"]}
-{"code": "8906032018506", "front": true, "claims": ["whole grain", "free from trans fat", "milk"]}
-{"code": "8908019140019", "front": true, "claims": ["no added sugar"]}
-{"code": "8906132640591", "front": true, "claims": []}
-{"code": "8906131680512", "front": true, "claims": []}
-{"code": "8901063343450", "front": true, "claims": []}
-{"code": "8904335604518", "front": true, "claims": ["no added sugar"]}
-{"code": "8906059639494", "front": true, "claims": ["ghee", "no preservatives"]}
-{"code": "8902301820771", "front": false, "claims": []}
-{"code": "8902433030598", "front": false, "claims": []}
-{"code": "8901058891416", "front": true, "claims": []}
-{"code": "8901071302036", "front": true, "claims": ["gluten free", "no preservatives", "cocoa"]}
-{"code": "8902710503043", "front": true, "claims": ["high fibre", "almonds", "fruit", "oats"]}
-{"code": "8901030757501", "front": true, "claims": ["vegetables", "no preservatives"]}
-{"code": "8901262070096", "front": false, "claims": []}
-{"code": "8906006784079", "front": true, "claims": []}
-{"code": "8904132912847", "front": true, "claims": ["source of protein"]}
-{"code": "8901248270243", "front": false, "claims": []}
-{"code": "8901207037795", "front": true, "claims": ["low energy"]}
-{"code": "8901764112911", "front": true, "claims": ["sugar free", "calorie free"]}
-{"code": "8906003656003", "front": true, "claims": []}
-{"code": "8908002507409", "front": true, "claims": ["free from trans fat", "high fibre"]}
-{"code": "8901063093522", "front": true, "claims": ["free from trans fat"]}
-{"code": "8904043927428", "front": true, "claims": []}
-{"code": "8904063237255", "front": true, "claims": ["no preservatives", "natural"]}
-{"code": "8908016501004", "front": true, "claims": ["high fibre", "gluten free"]}
-{"code": "8906069400343", "front": true, "claims": ["fat free", "no added colours", "no artificial flavours"]}
-{"code": "8902080002054", "front": true, "claims": []}
-{"code": "8908009450005", "front": true, "claims": ["free from trans fat", "high fibre", "low energy"]}
-{"code": "8906095290390", "front": true, "claims": ["no palm oil", "no preservatives", "natural"]}
-{"code": "8901595853861", "front": true, "claims": ["whole grain"]}
-{"code": "8901725116071", "front": false, "claims": []}
-{"code": "8901725001902", "front": true, "claims": ["whole grain"]}
-{"code": "8902080204021", "front": true, "claims": []}
-{"code": "8901719107726", "front": true, "claims": ["high fibre", "millets"]}
-{"code": "8901071359023", "front": true, "claims": ["gluten free", "no preservatives"]}
-{"code": "8909081000843", "front": true, "claims": ["almonds", "seeds", "no maida", "no palm oil", "high fibre", "source of protein"]}
-{"code": "8908009059574", "front": true, "claims": ["no maida", "whole grain", "low sugar", "low fat", "source of protein", "source of fibre", "no preservatives", "no added colours", "no palm oil"]}
-{"code": "8906012890023", "front": false, "claims": []}
-{"code": "8904327601969", "front": true, "claims": ["high protein"]}
-{"code": "8908014814120", "front": true, "claims": ["free from trans fat"]}
-{"code": "8904057302648", "front": true, "claims": ["no maida", "no added sugar", "no palm oil"]}
-{"code": "8906153884509", "front": true, "claims": ["sugar free", "no preservatives"]}
-{"code": "8901262070973", "front": true, "claims": ["cocoa"]}
-{"code": "8901576010122", "front": true, "claims": ["no artificial flavours", "no artificial colours", "no preservatives"]}
-{"code": "8901063155282", "front": true, "claims": []}
-{"code": "8908005144335", "front": true, "claims": ["high fibre", "high protein", "whole grain"]}
-{"code": "8906163271856", "front": true, "claims": ["free from trans fat"]}
-{"code": "8901030900297", "front": true, "claims": ["vegetables", "no preservatives"]}
-{"code": "8906113490795", "front": true, "claims": ["no palm oil", "no added sugar", "whole grain", "high protein"]}
-{"code": "8906069402910", "front": true, "claims": ["no preservatives"]}
-{"code": "8901088722964", "front": false, "claims": []}
-{"code": "8906033745050", "front": true, "claims": ["free from trans fat"]}
-{"code": "8901499008169", "front": true, "claims": ["multigrain", "no maida"]}
-{"code": "8904156100671", "front": false, "claims": []}
-{"code": "8906009534718", "front": true, "claims": ["no maida"]}
-{"code": "8906032018810", "front": true, "claims": ["whole grain", "free from trans fat"]}
-{"code": "8902080495023", "front": false, "claims": []}
-{"code": "8906076133104", "front": true, "claims": ["no maida", "no preservatives", "no palm oil"]}
-{"code": "8904063230959", "front": true, "claims": ["no added colours", "no preservatives"]}
+{"round": 1, "code": "8908008674808", "front": true, "claims": []}
+{"round": 1, "code": "8905950001256", "front": false, "claims": []}
+{"round": 1, "code": "8906082572072", "front": true, "claims": ["gluten free"]}
+{"round": 1, "code": "8908027388038", "front": true, "claims": ["source of protein", "high protein", "natural", "whole grain"]}
+{"round": 1, "code": "8901030530333", "front": true, "claims": ["vegetables", "no preservatives"]}
+{"round": 1, "code": "8906032018506", "front": true, "claims": ["whole grain", "free from trans fat", "milk"]}
+{"round": 1, "code": "8908019140019", "front": true, "claims": ["no added sugar"]}
+{"round": 1, "code": "8906132640591", "front": true, "claims": []}
+{"round": 1, "code": "8906131680512", "front": true, "claims": []}
+{"round": 1, "code": "8901063343450", "front": true, "claims": []}
+{"round": 1, "code": "8904335604518", "front": true, "claims": ["no added sugar"]}
+{"round": 1, "code": "8906059639494", "front": true, "claims": ["ghee", "no preservatives"]}
+{"round": 1, "code": "8902301820771", "front": false, "claims": []}
+{"round": 1, "code": "8902433030598", "front": false, "claims": []}
+{"round": 1, "code": "8901058891416", "front": true, "claims": []}
+{"round": 1, "code": "8901071302036", "front": true, "claims": ["gluten free", "no preservatives", "cocoa"]}
+{"round": 1, "code": "8902710503043", "front": true, "claims": ["high fibre", "almonds", "fruit", "oats"]}
+{"round": 1, "code": "8901030757501", "front": true, "claims": ["vegetables", "no preservatives"]}
+{"round": 1, "code": "8901262070096", "front": false, "claims": []}
+{"round": 1, "code": "8906006784079", "front": true, "claims": []}
+{"round": 1, "code": "8904132912847", "front": true, "claims": ["source of protein"]}
+{"round": 1, "code": "8901248270243", "front": false, "claims": []}
+{"round": 1, "code": "8901207037795", "front": true, "claims": ["low energy"]}
+{"round": 1, "code": "8901764112911", "front": true, "claims": ["sugar free", "calorie free"]}
+{"round": 1, "code": "8906003656003", "front": true, "claims": []}
+{"round": 1, "code": "8908002507409", "front": true, "claims": ["free from trans fat", "high fibre"]}
+{"round": 1, "code": "8901063093522", "front": true, "claims": ["free from trans fat"]}
+{"round": 1, "code": "8904043927428", "front": true, "claims": []}
+{"round": 1, "code": "8904063237255", "front": true, "claims": ["no preservatives", "natural"]}
+{"round": 1, "code": "8908016501004", "front": true, "claims": ["high fibre", "gluten free"]}
+{"round": 1, "code": "8906069400343", "front": true, "claims": ["fat free", "no added colours", "no artificial flavours"]}
+{"round": 1, "code": "8902080002054", "front": true, "claims": []}
+{"round": 1, "code": "8908009450005", "front": true, "claims": ["free from trans fat", "high fibre", "low energy"]}
+{"round": 1, "code": "8906095290390", "front": true, "claims": ["no palm oil", "no preservatives", "natural"]}
+{"round": 1, "code": "8901595853861", "front": true, "claims": ["whole grain"]}
+{"round": 1, "code": "8901725116071", "front": false, "claims": []}
+{"round": 1, "code": "8901725001902", "front": true, "claims": ["whole grain"]}
+{"round": 1, "code": "8902080204021", "front": true, "claims": []}
+{"round": 1, "code": "8901719107726", "front": true, "claims": ["high fibre", "millets"]}
+{"round": 1, "code": "8901071359023", "front": true, "claims": ["gluten free", "no preservatives"]}
+{"round": 1, "code": "8909081000843", "front": true, "claims": ["almonds", "seeds", "no maida", "no palm oil", "high fibre", "source of protein"]}
+{"round": 1, "code": "8908009059574", "front": true, "claims": ["no maida", "whole grain", "low sugar", "low fat", "source of protein", "source of fibre", "no preservatives", "no added colours", "no palm oil"]}
+{"round": 1, "code": "8906012890023", "front": false, "claims": []}
+{"round": 1, "code": "8904327601969", "front": true, "claims": ["high protein"]}
+{"round": 1, "code": "8908014814120", "front": true, "claims": ["free from trans fat"]}
+{"round": 1, "code": "8904057302648", "front": true, "claims": ["no maida", "no added sugar", "no palm oil"]}
+{"round": 1, "code": "8906153884509", "front": true, "claims": ["sugar free", "no preservatives"]}
+{"round": 1, "code": "8901262070973", "front": true, "claims": ["cocoa"]}
+{"round": 1, "code": "8901576010122", "front": true, "claims": ["no artificial flavours", "no artificial colours", "no preservatives"]}
+{"round": 1, "code": "8901063155282", "front": true, "claims": []}
+{"round": 1, "code": "8908005144335", "front": true, "claims": ["high fibre", "high protein", "whole grain"]}
+{"round": 1, "code": "8906163271856", "front": true, "claims": ["free from trans fat"]}
+{"round": 1, "code": "8901030900297", "front": true, "claims": ["vegetables", "no preservatives"]}
+{"round": 1, "code": "8906113490795", "front": true, "claims": ["no palm oil", "no added sugar", "whole grain", "high protein"]}
+{"round": 1, "code": "8906069402910", "front": true, "claims": ["no preservatives"]}
+{"round": 1, "code": "8901088722964", "front": false, "claims": []}
+{"round": 1, "code": "8906033745050", "front": true, "claims": ["free from trans fat"]}
+{"round": 1, "code": "8901499008169", "front": true, "claims": ["multigrain", "no maida"]}
+{"round": 1, "code": "8904156100671", "front": false, "claims": []}
+{"round": 1, "code": "8906009534718", "front": true, "claims": ["no maida"]}
+{"round": 1, "code": "8906032018810", "front": true, "claims": ["whole grain", "free from trans fat"]}
+{"round": 1, "code": "8902080495023", "front": false, "claims": []}
+{"round": 1, "code": "8906076133104", "front": true, "claims": ["no maida", "no preservatives", "no palm oil"]}
+{"round": 1, "code": "8904063230959", "front": true, "claims": ["no added colours", "no preservatives"]}
+{"round": 2, "code": "8901725111670", "front": true, "claims": ["source of protein"]}
+{"round": 2, "code": "8908001658591", "front": true, "claims": ["fruit"]}
+{"round": 2, "code": "8901063017719", "front": true, "claims": ["free from trans fat"]}
+{"round": 2, "code": "8906156489565", "front": true, "claims": ["no preservatives"]}
+{"round": 2, "code": "8904071702356", "front": false, "claims": []}
+{"round": 2, "code": "8904132959309", "front": false, "claims": []}
+{"round": 2, "code": "8901262202299", "front": true, "claims": ["high protein", "low fat", "no added sugar"]}
+{"round": 2, "code": "8901491504782", "front": false, "claims": []}
+{"round": 2, "code": "8901088081344", "front": true, "claims": ["jaggery", "no added sugar"]}
+{"round": 2, "code": "8901207014642", "front": true, "claims": ["no preservatives", "no added colours"]}
+{"round": 2, "code": "8901030900303", "front": true, "claims": ["vegetables", "no preservatives"]}
+{"round": 2, "code": "8906002003242", "front": true, "claims": []}
+{"round": 2, "code": "8906054684055", "front": false, "claims": []}
+{"round": 2, "code": "8905511100374", "front": false, "claims": []}
+{"round": 2, "code": "8908006217120", "front": true, "claims": ["no maida", "no preservatives"]}
+{"round": 2, "code": "8901063019140", "front": true, "claims": []}
+{"round": 2, "code": "8901063094246", "front": true, "claims": []}
+{"round": 2, "code": "8907316003973", "front": false, "claims": []}
+{"round": 2, "code": "8901491361026", "front": true, "claims": []}
+{"round": 2, "code": "8901552000727", "front": true, "claims": []}
+{"round": 2, "code": "8901725120672", "front": true, "claims": ["fruit"]}
+{"round": 2, "code": "8906033741441", "front": true, "claims": ["high fibre", "free from trans fat", "whole grain"]}
+{"round": 2, "code": "8908001032124", "front": true, "claims": ["multigrain", "whole grain"]}
+{"round": 2, "code": "8901512932402", "front": true, "claims": ["multigrain"]}
+{"round": 2, "code": "8901088129824", "front": false, "claims": ["whole grain", "high fibre", "source of protein"]}
+{"round": 2, "code": "8906143891562", "front": true, "claims": ["milk", "cocoa", "jaggery", "millets", "no preservatives"]}
+{"round": 2, "code": "8908024977167", "front": true, "claims": ["no added sugar", "no palm oil"]}
+{"round": 2, "code": "8908003452296", "front": false, "claims": []}
+{"round": 2, "code": "8904335604150", "front": true, "claims": ["oats", "millets", "no added sugar", "high fibre"]}
+{"round": 2, "code": "8906074081988", "front": true, "claims": []}
+{"round": 2, "code": "8901512924001", "front": true, "claims": ["no preservatives", "no added colours"]}
+{"round": 2, "code": "8906010500702", "front": false, "claims": []}
+{"round": 2, "code": "8901262171878", "front": true, "claims": ["sugar free"]}
+{"round": 2, "code": "8901063033399", "front": false, "claims": []}
+{"round": 2, "code": "8908019229233", "front": false, "claims": []}
+{"round": 2, "code": "8906069400015", "front": true, "claims": ["no artificial colours", "no artificial flavours"]}
+{"round": 2, "code": "8901499010513", "front": true, "claims": ["fruit", "nuts", "seeds", "whole grain"]}
+{"round": 2, "code": "8906020580145", "front": true, "claims": ["whole grain", "no preservatives"]}
+{"round": 2, "code": "8901058904697", "front": true, "claims": ["oats", "source of fibre", "source of protein"]}
+{"round": 2, "code": "8904335602385", "front": false, "claims": []}
+{"round": 2, "code": "8906009532158", "front": true, "claims": ["no added sugar"]}
+{"round": 2, "code": "8906143891654", "front": true, "claims": ["cocoa", "milk", "dates", "no preservatives", "no artificial flavours"]}
+{"round": 2, "code": "8902080013395", "front": true, "claims": []}
+{"round": 2, "code": "8901127034270", "front": true, "claims": ["high protein", "free from trans fat", "gluten free"]}
+{"round": 2, "code": "8909081006388", "front": true, "claims": ["vegetables"]}
+{"round": 2, "code": "8908006646715", "front": true, "claims": ["gluten free", "free from trans fat"]}
+{"round": 2, "code": "8906135191465", "front": true, "claims": ["gluten free", "fat free", "sugar free", "high fibre"]}
+{"round": 2, "code": "8901063325609", "front": true, "claims": ["free from trans fat"]}
+{"round": 2, "code": "8901262151696", "front": true, "claims": []}
+{"round": 2, "code": "8904132976443", "front": true, "claims": []}
+{"round": 2, "code": "8901512540201", "front": true, "claims": []}
+{"round": 2, "code": "8904063281203", "front": false, "claims": ["no artificial colours"]}
+{"round": 2, "code": "8901552011600", "front": true, "claims": ["no preservatives", "gluten free"]}
+{"round": 2, "code": "8906112669253", "front": true, "claims": ["high protein"]}
+{"round": 2, "code": "8901042973425", "front": true, "claims": ["no preservatives"]}
+{"round": 2, "code": "8901725015886", "front": false, "claims": []}
+{"round": 2, "code": "8906160650708", "front": true, "claims": ["free from trans fat"]}
+{"round": 2, "code": "8906069407984", "front": true, "claims": ["sugar free", "calorie free"]}
+{"round": 2, "code": "8902433003134", "front": false, "claims": []}
+{"round": 2, "code": "8906023418391", "front": true, "claims": []}
