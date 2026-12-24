@@ -140,7 +140,11 @@ def main() -> None:
     for name in sorted({*CIQUAL, *BY_HAND}):
         by_hand = name in BY_HAND
         ranges = BY_HAND[name] if by_hand else from_ciqual(foods, CIQUAL[name])
-        cells = {f"{n}_{end}": round(v, 2) for n, r in zip(NAMES, ranges, strict=True) for end, v in zip(("low", "high"), r, strict=True)}
+        cells = {
+            f"{n}_{end}": round(v, 2)
+            for n, r in zip(NAMES, ranges, strict=True)
+            for end, v in zip(("low", "high"), r, strict=True)
+        }
         rows.append({"ingredient": name, "source": "set by hand" if by_hand else "Ciqual 2025", **cells})
     pd.DataFrame(rows).to_csv(OUT, index=False)
     print(len(rows), "ingredients")

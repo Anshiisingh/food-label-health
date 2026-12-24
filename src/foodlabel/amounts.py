@@ -194,6 +194,10 @@ ANYTHING: Range = np.array(
     [[0.0] * (WATER + 1), [100.0 if n != "sodium_mg" else 40_000.0 for n in NUTRIENTS] + [100.0]]
 )
 
+# Additives are not sugar, though a flavouring can be carried on some.
+ADDITIVE: Range = ANYTHING.copy()
+ADDITIVE[1, [NUTRIENTS.index("sugars_g"), NUTRIENTS.index("added_sugars_g")]] = 20.0
+
 
 def classes(name: str) -> tuple[str, ...] | None:
     """The foods that a name on a pack stands for, or None when any part of it is not recognised."""
@@ -216,7 +220,9 @@ def composition(item: Ingredient) -> Range:
     known = classes(item.name)
     if known:
         return _hull([_table()[food] for food in known])
-    if item.parts and not is_small(item):
+    if is_small(item):
+        return ADDITIVE
+    if item.parts:
         return _hull([composition(part) for part in item.parts])
     return ANYTHING
 

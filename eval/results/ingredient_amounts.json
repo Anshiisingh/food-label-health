@@ -1,0 +1,23 @@
+{
+  "part": "test",
+  "packs": 907,
+  "hidden_percentages": 1744,
+  "skipped": {
+    "printed percentages add up to more than 100": 33,
+    "nutrition values do not add up": 96,
+    "printed percentages are not in descending order": 18
+  },
+  "order of the list only": {
+    "answered": 0.977,
+    "inside_the_range": 0.942,
+    "median_width": 26.0,
+    "at_most_10_points_wide": 0.267
+  },
+  "order and nutrition": {
+    "answered": 0.977,
+    "inside_the_range": 0.908,
+    "median_width": 19.9,
+    "at_most_10_points_wide": 0.309
+  },
+  "nutrition_used": 0.896
+}

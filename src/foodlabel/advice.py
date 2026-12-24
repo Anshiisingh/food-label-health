@@ -119,6 +119,7 @@ class Advice:
     portion_g: float
     max_portion_g: float | None
     budget: Budget
+    needed: list[str]  # what would have to change for this portion to be fine
     score: float  # lower is better; used only to rank alternatives
 
 
@@ -201,6 +202,7 @@ def advise(
     levels: dict[str, str] = {}
     shares: dict[str, float] = {}
     largest: list[float] = []
+    needed: list[tuple[float, str]] = []
     serious = moderate = 0
     score = 0.0
 
@@ -230,6 +232,15 @@ def advise(
         score += weight * per_100 / limit.amount
         if per_100 > 0:
             largest.append(PORTION_SHARE * limit.amount / per_100 * 100)
+        if share >= SHARE_HIGH and nutrient != "fat_g":
+            enough = PORTION_SHARE * limit.amount / portion_g * 100
+            name = names[nutrient] if nutrient != "energy_kcal" else "energy"
+            needed.append(
+                (
+                    share,
+                    f"{name}: at most {_amount(nutrient, enough)} per 100 {unit} (now {_amount(nutrient, per_100)})",
+                )
+            )
         if nutrient == "energy_kcal":
             if share > SHARE_HIGH:
                 moderate += 1
@@ -300,7 +311,7 @@ def advise(
     max_portion = max(5.0, 5.0 * round(portion_cap / 5)) if portion_cap < 497.5 else None
     return Advice(
         verdict, headline, reasons, levels, shares, portion_g,
-        max_portion, budget, round(score, 4),
+        max_portion, budget, [text for _, text in sorted(needed, reverse=True)], round(score, 4),
     )  # fmt: skip
 
 

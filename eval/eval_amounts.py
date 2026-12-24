@@ -17,6 +17,7 @@ import argparse
 import copy
 import csv
 import hashlib
+import itertools
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -64,7 +65,7 @@ def packs(path: str, part: str, skipped: dict[str, int]) -> Iterator[tuple[str, 
             reason = "nutrition values do not add up"
         elif sum(printed) > 101:
             reason = "printed percentages add up to more than 100"
-        elif any(b > a + ROUNDING for a, b in zip(printed, printed[1:], strict=False)):
+        elif any(b > a + ROUNDING for a, b in itertools.pairwise(printed)):
             reason = "printed percentages are not in descending order"
         if reason:
             skipped[reason] = skipped.get(reason, 0) + 1
@@ -93,7 +94,12 @@ def main() -> None:
                     row[f"{name}_low"], row[f"{name}_high"] = recipe.together([position])
             rows.append(row)
     frame = pd.DataFrame(rows)
-    result = {"part": args.part, "packs": int(frame["code"].nunique()), "hidden_percentages": len(frame), "skipped": skipped}
+    result = {
+        "part": args.part,
+        "packs": int(frame["code"].nunique()),
+        "hidden_percentages": len(frame),
+        "skipped": skipped,
+    }
     for name in ("order", "full"):
         some = frame[frame[f"{name}_low"].notna()]
         low, high = some[f"{name}_low"], some[f"{name}_high"]

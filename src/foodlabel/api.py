@@ -15,15 +15,18 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import Session
 
-from . import imaging, ingredients
+from . import imaging, ingredients, tricks
 from .advice import SOURCES, Advice, Condition, Goal, Profile, advise
+from .amounts import fit
+from .claims import RULES, Pack, check_claims
 from .config import Settings
 from .db import Product, ProfileRow, Scan, load_catalogue
 from .ingredients import Allergen, Presence
 from .ocr import Engine as OcrEngine
 from .ocr import RapidEngine
 from .processing import ultra_processed_probability
-from .reader import read_ingredients, read_label
+from .reader import read_front, read_ingredients, read_label
+from .recipe import parse_ingredients
 from .reconcile import check
 
 STATIC = Path(__file__).parent / "static"
@@ -147,6 +150,43 @@ class IngredientsOut(BaseModel):
     notes: list[ReasonOut]
 
 
+class FrontText(BaseModel):
+    text: str
+
+
+class PackIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    front: str = Field(default="", max_length=5_000)
+    ingredients: str = Field(default="", max_length=20_000)
+    values: Nutrition = Nutrition()
+    is_liquid: bool = False
+    serving_size: float | None = Field(default=None, gt=0, le=2000)
+    category: str | None = Field(default=None, max_length=40)
+
+
+class ClaimOut(BaseModel):
+    words: str
+    status: Literal["conflict", "fine_print", "fits", "unclear"]
+    text: str
+    source_name: str | None
+    source_url: str | None
+
+
+class AmountOut(BaseModel):
+    name: str
+    low: float
+    high: float
+    printed: bool
+
+
+class PackOut(BaseModel):
+    claims: list[ClaimOut]
+    tricks: list[ReasonOut]
+    amounts: list[AmountOut]
+    used_nutrition: bool  # False when the ranges come from the order of the list alone
+
+
 class Alternative(BaseModel):
     code: str
     name: str
@@ -162,6 +202,7 @@ class AdviceOut(BaseModel):
     levels: dict[str, str]
     shares: dict[str, float]
     max_portion_g: float | None
+    needed: list[str]
     daily_energy_kcal: float
     daily_limits: dict[str, float]
     warnings: list[str]
@@ -248,7 +289,7 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
         yield
         app.state.engine.dispose()
 
-    app = FastAPI(title="Food label health", version="1.1.0", lifespan=lifespan)
+    app = FastAPI(title="Food label health", version="1.2.0", lifespan=lifespan)
 
     @app.get("/api/health")
     def health(session: Db) -> dict[str, str]:
@@ -321,6 +362,44 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
                 )
                 for n in report.notes
             ],
+        )  # fmt: skip
+
+    @app.post("/api/front")
+    def read_front_photo(photo: UploadFile, request: Request) -> FrontText:
+        """Read the text on the front of a pack, so that its claims can be checked."""
+        text = read_front(open_photo(photo), request.app.state.ocr)[:5_000]
+        if not text.strip():
+            raise HTTPException(422, "No text found. Fill the frame with the front of the pack.")
+        return FrontText(text=text)
+
+    @app.post("/api/pack")
+    def check_pack(body: PackIn) -> PackOut:
+        """Compare the front of a pack with its back. Nothing is stored."""
+        listed = ingredients.ingredient_list(body.ingredients)
+        items = parse_ingredients(listed)[:60] if listed.count(",") >= 1 else []
+        values = body.values.known()
+        found = fit(items, values)
+        recipe, used = found if found else (None, False)
+        pack = Pack.of(body.ingredients, items, values, body.is_liquid, body.serving_size, recipe, used or not found)
+        remarks = [tricks.split_sugar(recipe), tricks.small_serving(body.serving_size, body.category)]
+        amounts = recipe.amounts() if recipe and len(items) >= 2 else []
+        return PackOut(
+            claims=[
+                ClaimOut(
+                    words=c.words, status=c.status.value, text=c.text,
+                    source_name=RULES[c.rule][0] if c.rule else None, source_url=RULES[c.rule][1] if c.rule else None,
+                )
+                for c in check_claims(body.front, pack)
+            ],
+            tricks=[
+                ReasonOut(tone=t.tone, nutrient=None, text=t.text, source_name=t.source[0], source_url=t.source[1])
+                for t in remarks
+                if t
+            ],
+            amounts=[
+                AmountOut(name=a.name, low=round(a.low, 1), high=round(a.high, 1), printed=a.printed) for a in amounts
+            ],
+            used_nutrition=used,
         )  # fmt: skip
 
     @app.post("/api/profiles", status_code=201)
@@ -397,6 +476,7 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
             levels=result.levels,
             shares=result.shares,
             max_portion_g=result.max_portion_g,
+            needed=result.needed,
             daily_energy_kcal=result.budget.energy_kcal,
             daily_limits={n: limit.amount for n, limit in result.budget.limits.items()},
             warnings=check(values)[0],

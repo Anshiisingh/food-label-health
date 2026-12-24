@@ -173,3 +173,9 @@ def zoom_in(image: np.ndarray, first: LabelResult, scale: float) -> np.ndarray |
     factor = min(GOOD_TEXT_HEIGHT / max(text_height, 1), 3.0, FIRST_PASS_SIDE / longest)
     crop, _ = imaging.crop_and_enlarge(upright, box, factor)
     return imaging.even_lighting(crop) if crop.size else None
+
+
+def read_front(image: np.ndarray, engine: Engine) -> str:
+    """The text on the front of a pack. Claims are printed large, so one look is enough."""
+    small, _ = _shrink(image)
+    return reading_order(engine.read(small))
