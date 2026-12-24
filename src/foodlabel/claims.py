@@ -108,7 +108,7 @@ _RULES = (
     NutrientRule(rf"(?<!%\s)(?<!%)(?<!trans)(?<!trans )(?<!saturated )\bfat\s*free\b|{NO}fat\b", "fat free", "fat_g", 0.5, 0.5),
     NutrientRule(rf"{LOW}fat\b", "low fat", "fat_g", 3, 1.5),
     NutrientRule(rf"{LOW}saturated\s*fat\b", "low saturated fat", "saturated_fat_g", 1.5, 0.75),
-    NutrientRule(rf"\btrans\s*fats?\s*fre[el]\b|{NO}trans\s*fats?\b", "free from trans fat", "trans_fat_g", 0.2, 0.2),
+    NutrientRule(rf"\btrans[\s-]*fats?\s*fre[el]\b|{NO}trans[\s-]*fats?\b", "free from trans fat", "trans_fat_g", 0.2, 0.2),
     NutrientRule(rf"(?<!refined )(?<!added )\bsugar\s*free\b|{NO}sugar\b(?!\s*added)", "sugar free", "sugars_g", 0.5, 0.5),
     NutrientRule(rf"{LOW}sugar\b", "low sugar", "sugars_g", 5, 2.5),
     NutrientRule(rf"{LOW}(?:sodium|salt)\b", "low sodium", "sodium_mg", 120, 120),
@@ -250,17 +250,17 @@ def _palm(pack: Pack) -> list[str]:
 
 
 # "No", then the rest of a list: "no artificial colours, flavours & preservatives" is three claims.
-_LISTED = r"(?:added|artificial|synthetic|chemical|any|colou?rs?|flavou?rs?|preservatives?|msg|soda|maida|palm\s*oil|transfat|or|and|nor|no)"
+_LISTED = r"(?:added|artificial|synthetic|chemical|any|colou?rs?|flavou?rs?|pr\w{2,6}vatives?|msg|soda|maida|pa[lir]m\s*oil|transfat|or|and|nor|no)"
 _ABSENT = rf"(?:\bno\b|\bzero\b|\bwithout\b|\b0\s*%)\s*(?:{_LISTED}\b[\s,&/+]*){{0,7}}?"
 _ADDITIVE_CLAIMS: tuple[tuple[str, str, str, Callable[[Pack], list[str]], str | None], ...] = (
-    ("no preservatives", rf"{_ABSENT}preservatives?\b|\bpreservatives?\s*free\b", "a preservative", _preservatives, "no_additive"),
+    ("no preservatives", rf"{_ABSENT}pr\w{{2,6}}vatives?\b|\bpr\w{{2,6}}vatives?\s*free\b", "a preservative", _preservatives, "no_additive"),
     ("no artificial colours", rf"{_ABSENT}(?:artificial|synthetic)\s*(?:flavou?rs?\s*(?:,|&|and|or)\s*)?colou?rs?\b", "a synthetic colour", _colours, "no_additive"),
     ("no added colours", r"(?:\bno\b|\bzero\b|\bwithout\b)\s*(?:added\s*)?colou?rs?\b", "a colour", _any_colour, "no_additive"),
     ("no artificial flavours", rf"{_ABSENT}(?:artificial|synthetic)\s*(?:colou?rs?\s*(?:,|&|and|or)\s*)?flavou?rs?\b", "artificial flavouring",
      lambda pack: _listed(pack, r"artificial[^,]*flavou?r"), "no_additive"),
     ("no added msg", rf"{_ABSENT}(?:msg|mono\s*sodium\s*glutamate)\b|\bmsg\s*free\b", "monosodium glutamate",
      lambda pack: _codes(pack, 621, 621) or _listed(pack, r"monosodium\s*glutamate|\bmsg\b"), "no_additive"),
-    ("no palm oil", rf"{_ABSENT}palm\s*oil\b|\bpalm\s*oil\s*free\b", "palm oil", _palm, None),
+    ("no palm oil", rf"{_ABSENT}pa[lir]m\s*oil\b|\bpa[lir]m\s*oil\s*free\b", "palm oil", _palm, None),
     ("no maida", rf"{_ABSENT}(?:refined\s*(?:wheat\s*)?flour|maida)\b|\bmaida\s*free\b", "refined wheat flour",
      lambda pack: _listed(pack, r"refined\s*(?:wheat\s*)?flour|\bmaida\b"), None),
     ("gluten free", r"\bgluten\s*free\b|\b(?:no|zero)\s*gluten\b", "a grain with gluten",
@@ -288,7 +288,8 @@ def _absences(front: str, pack: Pack) -> list[Claim]:
         else:
             status, text = Status.FITS, f"The ingredient list does not name {thing}."
         claims.append(Claim(words, status, text, rule, kind))
-    claims += _no_added_sugar(front, pack) + _no_added_salt(front, pack)
+    claims += [replace(claim, kind="no added sugar") for claim in _no_added_sugar(front, pack)]
+    claims += [replace(claim, kind="no added salt") for claim in _no_added_salt(front, pack)]
     return claims
 
 
@@ -381,24 +382,24 @@ def _boasts(front: str, pack: Pack) -> list[Claim]:
     claims = []
     seen: set[str] = set()
     for food, pattern, wanted in _FOODS:
-        match = re.search(rf"{_BOASTS}(?:(?!no\b|free\b)\w+[\s,&]+){{0,2}}?{pattern}", front, re.I)
-        match = match or re.search(rf"\bmade\s*with\s*(?:\w+[\s,&]+){{0,6}}?{pattern}", front, re.I)
+        match = re.search(rf"{_BOASTS}(?:(?!no\b|free\b|love\b)\w+[\s,&]+){{0,2}}?{pattern}", front, re.I)
+        match = match or re.search(rf"\bmade\s*with\s*(?:(?!no\b|love\b)\w+[\s,&]+){{0,6}}?{pattern}", front, re.I)
         if not match or (food == "nuts" and seen & wanted):
             continue
         seen |= wanted
         found = _share(match[0], food, wanted, pack)
         if found:
-            claims.append(found)
+            claims.append(replace(found, kind=food))
     if match := re.search(r"\bmulti\s*-?\s*(?:grain|millet)s?\b", front, re.I):
         found = _grains(match[0], pack)
         if found:
-            claims.append(found)
+            claims.append(replace(found, kind="multigrain"))
     if match := re.search(
         r"\b(?:100\s*%\s*)?(?:whole\s*(?:wheat|grain)|atta)\b(?!\s*(?:noodles?\s*masala))", front, re.I
     ):
         found = _whole_wheat(match[0], pack)
         if found:
-            claims.append(found)
+            claims.append(replace(found, kind="whole grain"))
     return claims
 
 
@@ -526,11 +527,11 @@ def _pure(front: str, pack: Pack) -> list[Claim]:
     rule = "FSSAI keeps this word for a single food with nothing added."
     if count > 1 and added:
         text = f"{rule} The list has {count} ingredients, with {_and(added)}."
-        return [Claim(words, Status.CONFLICT, text, "words")]
+        return [Claim(words, Status.CONFLICT, text, "words", "natural")]
     if count > 1:
         text = f"{rule} The list has {count} ingredients."
-        return [Claim(words, Status.FINE_PRINT, text, "words")]
-    return [Claim(words, Status.FITS, "The list has one ingredient.", "words")]
+        return [Claim(words, Status.FINE_PRINT, text, "words", "natural")]
+    return [Claim(words, Status.FITS, "The list has one ingredient.", "words", "natural")]
 
 
 def _whole(value: float) -> str:

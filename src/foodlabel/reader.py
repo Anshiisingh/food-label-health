@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 
 from . import imaging
-from .layout import reading_order
+from .layout import badges, reading_order
 from .ocr import Engine, Line
 from .parse import Reading, parse, turn
 from .reconcile import Panel, check, energy_mismatch, explain, reconcile
@@ -99,6 +99,10 @@ def read_ingredients(image: np.ndarray, engine: Engine) -> str:
     One look at the whole photo skips some lines of small or curved print, and a skipped line may
     name an allergen. So the photo is also read in four enlarged, overlapping parts.
     """
+    return reading_order(_look_closely(image, engine))
+
+
+def _look_closely(image: np.ndarray, engine: Engine) -> list[Line]:
     small, scale = _shrink(image)
     lines = engine.read(small)
     height, width = image.shape[:2]
@@ -110,7 +114,7 @@ def read_ingredients(image: np.ndarray, engine: Engine) -> str:
             part = image[top : top + part_h, left : left + part_w]
             part = cv2.resize(part, None, fx=factor, fy=factor, interpolation=how)
             lines += [line.moved(left * scale, top * scale, factor / scale) for line in engine.read(part)]
-    return reading_order(_merge(lines))
+    return _merge(lines)
 
 
 def _shrink(image: np.ndarray) -> tuple[np.ndarray, float]:
@@ -176,6 +180,5 @@ def zoom_in(image: np.ndarray, first: LabelResult, scale: float) -> np.ndarray |
 
 
 def read_front(image: np.ndarray, engine: Engine) -> str:
-    """The text on the front of a pack. Claims are printed large, so one look is enough."""
-    small, _ = _shrink(image)
-    return reading_order(engine.read(small))
+    """The text on the front of a pack. Claims are often in small print next to a large product name."""
+    return badges(_look_closely(image, engine))
