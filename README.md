@@ -2,8 +2,6 @@
 
 Take a photo of a food pack. The app reads the nutrition table and the ingredients, and tells you whether the food suits **you**, given your age, health conditions, allergies and goal. It also compares the claims on the front of the pack with what the back says. It links the source of each limit it uses.
 
-> **This is a rebuild.** I first made this project earlier and lost the code when I changed laptops. This repository is a fresh implementation of the same idea, so the commit dates are from the rebuild.
-
 ![The app after checking a pack of oat cookies for a person with diabetes and a tree nut allergy](docs/app.png)
 
 ## What it does
