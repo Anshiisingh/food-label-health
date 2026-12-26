@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Annotated, Any, Literal
 
 import numpy as np
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -28,6 +30,7 @@ from .processing import ultra_processed_probability
 from .reader import read_front, read_ingredients, read_label
 from .recipe import parse_ingredients
 from .reconcile import check
+from .web import Guard, invalid_input
 
 STATIC = Path(__file__).parent / "static"
 
@@ -301,6 +304,20 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
         app.state.engine.dispose()
 
     app = FastAPI(title="Food label health", version="1.2.0", lifespan=lifespan)
+    app.add_middleware(Guard, max_body=(settings.max_upload_mb + 1) * 1024 * 1024)
+    app.add_exception_handler(RequestValidationError, invalid_input)
+    slots = threading.BoundedSemaphore(settings.photos_at_once)
+    decoding = threading.Lock()  # a large photo needs hundreds of MB while it is unpacked
+
+    def photo_slot() -> Iterator[None]:
+        if not slots.acquire(blocking=False):
+            raise HTTPException(503, "The server is busy with other photos. Try again in a few seconds.")
+        try:
+            yield
+        finally:
+            slots.release()
+
+    one_slot = [Depends(photo_slot)]
 
     @app.get("/api/health")
     def health(session: Db) -> dict[str, str]:
@@ -317,11 +334,12 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
         if len(data) > limit:
             raise HTTPException(413, f"The photo is larger than {settings.max_upload_mb} MB.")
         try:
-            return imaging.load(data)
+            with decoding:
+                return imaging.load(data)
         except imaging.BadImage as error:
             raise HTTPException(422, str(error)) from error
 
-    @app.post("/api/labels")
+    @app.post("/api/labels", dependencies=one_slot)
     def read_photo(photo: UploadFile, request: Request) -> LabelOut:
         """Read a nutrition label from a photo. The photo is processed in memory and not kept."""
         result = read_label(open_photo(photo), request.app.state.ocr)
@@ -338,7 +356,7 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
             ultra_processed=ultra_processed_probability(panel.values),
         )
 
-    @app.post("/api/ingredients")
+    @app.post("/api/ingredients", dependencies=one_slot)
     def read_ingredient_photo(photo: UploadFile, request: Request) -> IngredientsText:
         """Read all text on a photo of an ingredient list, so that a person can correct it."""
         text = read_ingredients(open_photo(photo), request.app.state.ocr)[:20_000]
@@ -375,7 +393,7 @@ def create_app(settings: Settings | None = None, ocr: OcrEngine | None = None) -
             ],
         )  # fmt: skip
 
-    @app.post("/api/front")
+    @app.post("/api/front", dependencies=one_slot)
     def read_front_photo(photo: UploadFile, request: Request) -> FrontText:
         """Read the text on the front of a pack, so that its claims can be checked."""
         text = read_front(open_photo(photo), request.app.state.ocr)[:5_000]

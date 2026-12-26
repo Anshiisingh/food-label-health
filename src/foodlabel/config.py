@@ -8,4 +8,5 @@ class Settings(BaseSettings):
 
     database_url: str = "mysql+pymysql://foodlabel:foodlabel@localhost:3306/foodlabel?charset=utf8mb4"
     max_upload_mb: int = 12
+    photos_at_once: int = 4  # further ones are told to come back, so that memory and CPU do not run out
     ocr_threads: int = 4

@@ -1,8 +1,15 @@
 import io
+import json
+import struct
+import threading
+import zlib
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import pytest
-from conftest import PANEL, FakeOcr
+from conftest import LABEL, PANEL, FakeOcr
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import create_engine, func, select
@@ -38,7 +45,7 @@ def test_read_a_label(client: TestClient) -> None:
 def test_unreadable_upload(client: TestClient, data: bytes) -> None:
     response = client.post("/api/labels", files={"photo": ("x.jpg", data)})
     assert response.status_code == 422
-    assert response.json()["detail"] == "The file is not a readable image."
+    assert response.json()["detail"] == "The file is not a readable photo. Use a JPEG, PNG or WebP file."
 
 
 def test_photo_without_a_table(client: TestClient, ocr: FakeOcr) -> None:
@@ -163,3 +170,73 @@ def test_real_ocr_on_a_real_photo(database_url: str) -> None:
         "energy_kcal": 479, "fat_g": 24.8, "saturated_fat_g": 15.9, "trans_fat_g": 0.9, "carbohydrate_g": 59.3,
         "sugars_g": 29.1, "added_sugars_g": 27.5, "protein_g": 5.4, "sodium_mg": 250,
     }  # fmt: skip
+
+
+def png_chunk(kind: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def test_hostile_images_are_refused_and_not_a_crash(client: TestClient) -> None:
+    good = photo((64, 64), "PNG")["photo"][1]
+    text_bomb = good[:33] + png_chunk(b"zTXt", b"a\0\0" + zlib.compress(b"a" * 100_000_000)) + good[33:]
+    short_header = good[:8] + png_chunk(b"IHDR", b"\0\0") + good[33:]
+    for data in (text_bomb, short_header, photo(kind="TIFF")["photo"][1], photo(kind="EPS")["photo"][1]):
+        assert client.post("/api/labels", files={"photo": ("x.png", data)}).status_code == 422
+
+
+@pytest.mark.parametrize("kind", ["PNG", "WEBP", "AVIF"])
+def test_other_photo_formats(client: TestClient, kind: str) -> None:
+    assert client.post("/api/labels", files=photo(kind=kind)).status_code == 200
+
+
+def test_large_bodies_are_stopped_early(client: TestClient) -> None:
+    big = 14 * 1024 * 1024
+    assert client.post("/api/advice", content=bytes(big)).status_code == 413
+
+    pieces_read = 0
+
+    def pieces() -> Iterator[bytes]:  # no Content-Length
+        nonlocal pieces_read
+        for _ in range(100):
+            pieces_read += 1
+            yield bytes(1024 * 1024)
+
+    sent = client.post("/api/labels", content=pieces(), headers={"Content-Type": "multipart/form-data; boundary=x"})
+    assert sent.status_code == 413
+
+
+def test_only_so_many_photos_at_once(database_url: str) -> None:
+    started, go_on = threading.Event(), threading.Event()
+
+    class SlowOcr(FakeOcr):
+        def read(self, image: np.ndarray) -> list[Line]:
+            started.set()
+            go_on.wait(10)
+            return self.lines
+
+    app = api.create_app(Settings(database_url=database_url, photos_at_once=1), SlowOcr(LABEL))
+    with TestClient(app) as client, ThreadPoolExecutor(1) as pool:
+        first = pool.submit(client.post, "/api/labels", files=photo())
+        assert started.wait(10)
+        assert client.post("/api/labels", files=photo()).status_code == 503
+        go_on.set()
+        assert first.result().status_code == 200
+        assert client.post("/api/labels", files=photo()).status_code == 200
+
+
+def test_security_headers(client: TestClient) -> None:
+    for path in ("/", "/static/app.js", "/api/health", "/api/profiles/none"):
+        headers = client.get(path).headers
+        assert "frame-ancestors 'none'" in headers["content-security-policy"]
+        assert headers["x-content-type-options"] == "nosniff"
+    assert client.get("/api/health").headers["cache-control"] == "no-store"
+    assert "content-security-policy" not in client.get("/docs").headers
+
+
+def test_numbers_that_are_not_numbers(client: TestClient) -> None:
+    for word in ("NaN", "Infinity", "-Infinity", "1e999"):
+        body = json.dumps({"values": {"fat_g": 0}, "portion_g": 30, "profile": ME}).replace(
+            '"fat_g": 0', f'"fat_g": {word}'
+        )
+        sent = client.post("/api/advice", content=body, headers={"Content-Type": "application/json"})
+        assert sent.status_code == 422, word

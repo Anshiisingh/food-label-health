@@ -6,10 +6,12 @@ import io
 
 import cv2
 import numpy as np
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 MAX_SIDE = 4000  # the second OCR pass crops from this, so keep the detail of a phone photo
 MAX_PIXELS = 50_000_000
+# What phones and browsers produce. Pillow knows dozens more, and each one is more code for a hostile file to reach.
+FORMATS = ("JPEG", "PNG", "WEBP", "AVIF")
 
 
 class BadImage(ValueError):
@@ -19,12 +21,14 @@ class BadImage(ValueError):
 def load(data: bytes) -> np.ndarray:
     """Decode an upload to an upright BGR array no larger than MAX_SIDE."""
     try:
-        opened = Image.open(io.BytesIO(data))
+        opened = Image.open(io.BytesIO(data), formats=FORMATS)
         if opened.width * opened.height > MAX_PIXELS:
             raise BadImage("The image has too many pixels.")
         image = ImageOps.exif_transpose(opened).convert("RGB")
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
-        raise BadImage("The file is not a readable image.") from error
+    except BadImage:
+        raise
+    except Exception as error:  # damaged files fail in many ways inside Pillow
+        raise BadImage("The file is not a readable photo. Use a JPEG, PNG or WebP file.") from error
     image.thumbnail((MAX_SIDE, MAX_SIDE))
     return cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
 
